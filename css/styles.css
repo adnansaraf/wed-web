@@ -147,6 +147,14 @@ a:hover {
   font-weight: 500;
 }
 
+.nav-links a.btn-primary {
+  color: #ffffff;
+}
+
+.nav-links a.btn-primary:hover {
+  color: #ffffff;
+}
+
 .nav-links a:hover {
   color: var(--sage);
   text-decoration: none;

@@ -86,7 +86,19 @@ create policy "admin reads events"
   to authenticated
   using (public.is_admin());
 
--- 6. Storage bucket: "thumbnails" (public read, admin-only write)
+-- 6. Table & Schema Grants (required for PostgREST anon/authenticated roles)
+grant usage on schema public to anon, authenticated;
+
+grant select on public.templates to anon;
+grant select, insert, update, delete on public.templates to authenticated;
+
+grant select on public.site_settings to anon;
+grant select, insert, update, delete on public.site_settings to authenticated;
+
+grant insert on public.template_events to anon;
+grant select, insert on public.template_events to authenticated;
+
+-- 7. Storage bucket: "thumbnails" (public read, admin-only write)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
   'thumbnails',

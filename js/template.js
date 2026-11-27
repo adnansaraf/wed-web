@@ -137,13 +137,20 @@
 
     const params = getSanitizedInputs();
     const iframe = document.getElementById('demoIframe');
+    const directLink = document.getElementById('openDemoDirect');
 
     if (currentTemplate.demo_url.includes('ateliersage.example')) {
       iframe.removeAttribute('src');
       iframe.srcdoc = buildSampleSrcdoc(currentTemplate, params);
+      if (directLink) directLink.style.display = 'none';
     } else {
+      const targetUrl = buildDemoUrl(currentTemplate.demo_url, params);
       iframe.removeAttribute('srcdoc');
-      iframe.src = buildDemoUrl(currentTemplate.demo_url, params);
+      iframe.src = targetUrl;
+      if (directLink) {
+        directLink.style.display = 'inline';
+        directLink.href = targetUrl;
+      }
     }
     updateOrderLinks(params);
   }
