@@ -5,6 +5,7 @@
   async function init() {
     const container = document.getElementById('termsContainer');
     const settings = await window.SITE_HELPERS.loadSettings();
+    window.SITE_HELPERS.applyBrandName(settings);
     const rawText = settings.terms_text || window.SITE_HELPERS.DEFAULT_TERMS;
 
     container.textContent = '';

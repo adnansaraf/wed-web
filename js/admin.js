@@ -474,41 +474,74 @@
   function renderFaqEditor(faqs) {
     const container = document.getElementById('faqEditorList');
     container.textContent = '';
-    faqs.forEach((item) => addFaqRow(item.q, item.a));
+    faqs.slice(0, 10).forEach((item) => addFaqRow(item.q, item.a));
   }
 
   function addFaqRow(q = '', a = '') {
     const container = document.getElementById('faqEditorList');
+    if (container.querySelectorAll('.faq-editor-item').length >= 10) {
+      showAlert('Maximum 10 FAQ items allowed.', 'error');
+      return;
+    }
     const wrap = document.createElement('div');
     wrap.className = 'faq-editor-item';
 
     const qField = document.createElement('div');
     qField.className = 'field';
+    const qLabel = document.createElement('label');
+    qLabel.textContent = 'Question (max 120 chars)';
     const qInput = document.createElement('input');
     qInput.type = 'text';
     qInput.className = 'faq-q';
+    qInput.maxLength = 120;
     qInput.placeholder = 'Question';
     qInput.value = q;
-    qField.appendChild(qInput);
+    qField.append(qLabel, qInput);
 
     const aField = document.createElement('div');
     aField.className = 'field';
     aField.style.marginTop = '8px';
+    const aLabel = document.createElement('label');
+    aLabel.textContent = 'Answer (max 600 chars)';
     const aInput = document.createElement('textarea');
-    aInput.rows = 2;
+    aInput.rows = 3;
     aInput.className = 'faq-a';
+    aInput.maxLength = 600;
     aInput.placeholder = 'Answer';
     aInput.value = a;
-    aField.appendChild(aInput);
+    aField.append(aLabel, aInput);
+
+    const btnRow = document.createElement('div');
+    btnRow.style.display = 'flex';
+    btnRow.style.gap = '8px';
+    btnRow.style.marginTop = '10px';
+
+    const upBtn = document.createElement('button');
+    upBtn.type = 'button';
+    upBtn.className = 'btn btn-secondary btn-sm';
+    upBtn.textContent = 'Move up';
+    upBtn.addEventListener('click', () => {
+      if (wrap.previousElementSibling) container.insertBefore(wrap, wrap.previousElementSibling);
+    });
+
+    const downBtn = document.createElement('button');
+    downBtn.type = 'button';
+    downBtn.className = 'btn btn-secondary btn-sm';
+    downBtn.textContent = 'Move down';
+    downBtn.addEventListener('click', () => {
+      if (wrap.nextElementSibling) container.insertBefore(wrap.nextElementSibling, wrap);
+    });
 
     const rmBtn = document.createElement('button');
     rmBtn.type = 'button';
     rmBtn.className = 'btn btn-danger btn-sm';
-    rmBtn.style.marginTop = '8px';
-    rmBtn.textContent = 'Remove';
-    rmBtn.addEventListener('click', () => wrap.remove());
+    rmBtn.textContent = 'Delete';
+    rmBtn.addEventListener('click', () => {
+      if (window.confirm('Delete this FAQ item?')) wrap.remove();
+    });
 
-    wrap.append(qField, aField, rmBtn);
+    btnRow.append(upBtn, downBtn, rmBtn);
+    wrap.append(qField, aField, btnRow);
     container.appendChild(wrap);
   }
 
@@ -516,6 +549,9 @@
     const H = window.SITE_HELPERS;
     const settings = await H.loadSettings(true);
     currentSettings = settings;
+    H.applyBrandName(settings);
+
+    document.getElementById('setBrandName').value = settings.brand_name || 'Nikwebs';
 
     document.getElementById('setPriceBasic').value = H.parseRupees(settings.price_basic, 3000);
     document.getElementById('setPriceStandard').value = H.parseRupees(settings.price_standard, 6000);
@@ -530,7 +566,39 @@
     document.getElementById('setHeroTitle').value = settings.hero_title || '';
     document.getElementById('setHeroSubtitle').value = settings.hero_subtitle || '';
     document.getElementById('setTerms').value = settings.terms_text || '';
-    renderFaqEditor(H.parseFaq(settings.faq_json));
+    renderFaqEditor(H.parseFaq(settings.faq_items || settings.faq_json));
+  }
+
+  async function handleFaqSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('saveFaqBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const faqs = [];
+    document.querySelectorAll('.faq-editor-item').forEach((row) => {
+      const q = row.querySelector('.faq-q').value.trim().slice(0, 120);
+      const a = row.querySelector('.faq-a').value.trim().slice(0, 600);
+      if (q && a) faqs.push({ q, a });
+    });
+
+    const jsonStr = JSON.stringify(faqs.slice(0, 10));
+    const rows = [
+      { key: 'faq_items', value: jsonStr },
+      { key: 'faq_json', value: jsonStr }
+    ];
+
+    try {
+      const { error } = await sb().from('site_settings').upsert(rows, { onConflict: 'key' });
+      if (error) throw new Error(error.message);
+      window.SITE_HELPERS.clearSettingsCache();
+      showAlert('FAQ updated! Public site cache cleared.', 'success');
+    } catch (err) {
+      showAlert(`Failed to save FAQ: ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save FAQ';
+    }
   }
 
   async function handlePricingSubmit(e) {
@@ -570,19 +638,12 @@
     btn.disabled = true;
     btn.textContent = 'Saving...';
 
-    const faqs = [];
-    document.querySelectorAll('.faq-editor-item').forEach((row) => {
-      const q = row.querySelector('.faq-q').value.trim();
-      const a = row.querySelector('.faq-a').value.trim();
-      if (q && a) faqs.push({ q, a });
-    });
-
     const rows = [
+      { key: 'brand_name', value: document.getElementById('setBrandName').value.trim() || 'Nikwebs' },
       { key: 'whatsapp_number', value: document.getElementById('setWhatsapp').value.trim() },
       { key: 'instagram_handle', value: document.getElementById('setInstagram').value.trim() },
       { key: 'hero_title', value: document.getElementById('setHeroTitle').value.trim() },
       { key: 'hero_subtitle', value: document.getElementById('setHeroSubtitle').value.trim() },
-      { key: 'faq_json', value: JSON.stringify(faqs) },
       { key: 'terms_text', value: document.getElementById('setTerms').value.trim() }
     ];
 
@@ -590,6 +651,8 @@
       const { error } = await sb().from('site_settings').upsert(rows, { onConflict: 'key' });
       if (error) throw new Error(error.message);
       window.SITE_HELPERS.clearSettingsCache();
+      currentSettings = await window.SITE_HELPERS.loadSettings(true);
+      window.SITE_HELPERS.applyBrandName(currentSettings);
       showAlert('Settings updated! Public site cache cleared.', 'success');
     } catch (err) {
       showAlert(`Failed to save settings: ${err.message}`, 'error');
@@ -866,6 +929,7 @@
     });
 
     document.getElementById('addFaqBtn').addEventListener('click', () => addFaqRow('', ''));
+    document.getElementById('faqForm').addEventListener('submit', handleFaqSubmit);
     document.getElementById('pricingForm').addEventListener('submit', handlePricingSubmit);
     document.getElementById('settingsForm').addEventListener('submit', handleSettingsSubmit);
     document.getElementById('statsRange').addEventListener('change', loadStats);
@@ -883,6 +947,49 @@
 
   async function init() {
     const loginAlert = document.getElementById('loginAlert');
+    const loginInfo = document.getElementById('loginInfo');
+    const pwInput = document.getElementById('loginPassword');
+    const togglePwBtn = document.getElementById('togglePwBtn');
+    const forgotBtn = document.getElementById('forgotPwBtn');
+    let failedAttempts = 0;
+
+    if (togglePwBtn && pwInput) {
+      togglePwBtn.addEventListener('click', () => {
+        const show = pwInput.type === 'password';
+        pwInput.type = show ? 'text' : 'password';
+        togglePwBtn.setAttribute('aria-pressed', String(show));
+        togglePwBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+    }
+
+    if (forgotBtn) {
+      forgotBtn.addEventListener('click', async () => {
+        loginAlert.style.display = 'none';
+        loginInfo.style.display = 'none';
+        const email = document.getElementById('loginEmail').value.trim();
+        if (!email) {
+          loginAlert.textContent = 'Enter your email address first, then click Forgot password.';
+          loginAlert.style.display = 'block';
+          return;
+        }
+        if (!sb()) {
+          loginAlert.textContent = 'Supabase is not configured.';
+          loginAlert.style.display = 'block';
+          return;
+        }
+        const { error } = await sb().auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + '/admin/'
+        });
+        if (error) {
+          loginAlert.textContent = error.message;
+          loginAlert.style.display = 'block';
+        } else {
+          loginInfo.textContent = 'Password reset instructions sent if the account exists.';
+          loginInfo.style.display = 'block';
+        }
+      });
+    }
+
     const auth = await verifyAdmin();
     if (auth.ok) {
       await bootAuthenticated(auth.user);
@@ -896,18 +1003,34 @@
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       loginAlert.style.display = 'none';
+      loginInfo.style.display = 'none';
+
+      if (failedAttempts >= 5) {
+        loginAlert.textContent = 'Too many failed attempts. Please wait a minute and try again.';
+        loginAlert.style.display = 'block';
+        return;
+      }
+
       const btn = document.getElementById('loginBtn');
+      const btnText = document.getElementById('loginBtnText');
+      const spinner = document.getElementById('loginSpinner');
       btn.disabled = true;
-      btn.textContent = 'Signing in...';
+      btnText.textContent = 'Signing in...';
+      spinner.style.display = 'inline-block';
 
       try {
         if (!sb()) {
           throw new Error('Supabase is not configured in config/site.config.js.');
         }
         const email = document.getElementById('loginEmail').value.trim();
-        const password = document.getElementById('loginPassword').value;
+        const password = pwInput.value;
         const { error } = await sb().auth.signInWithPassword({ email, password });
-        if (error) throw new Error(error.message);
+        if (error) {
+          failedAttempts += 1;
+          throw new Error(
+            /invalid login/i.test(error.message) ? 'Incorrect email or password' : error.message
+          );
+        }
 
         const check = await verifyAdmin();
         if (!check.ok) {
@@ -919,7 +1042,8 @@
         loginAlert.style.display = 'block';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'Sign in';
+        btnText.textContent = 'Sign in';
+        spinner.style.display = 'none';
       }
     });
   }

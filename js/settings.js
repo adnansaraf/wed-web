@@ -26,19 +26,27 @@
   const DEFAULT_FAQ = [
     {
       q: 'How fast will our wedding invitation website be ready?',
-      a: 'Your customized website is delivered within 48 hours of receiving your photos, event schedule, and advance payment.'
+      a: 'Most invitations are ready within 48 hours of receiving your details and photos. Premium designs with extra customization may take 3 to 5 days.'
     },
     {
       q: 'Can we test our names before ordering?',
-      a: 'Yes! Open any design and use the "Try with your names" panel to preview your names, date, time, and venue live.'
+      a: 'Yes. Open any template, enter your names, date and venue, and the preview updates instantly. It is preview only; your final invitation is customized and hosted by us.'
     },
     {
       q: 'What languages do you support?',
-      a: 'We support English, Hindi, Urdu, Arabic, Spanish, French, and bilingual invitations. Filter the gallery by language to see ready options.'
+      a: 'English and Malayalam, or both together. Tell us your preference when you order.'
     },
     {
       q: 'How long does the website stay online?',
-      a: 'Every package includes hosting for 6 to 12 months (depending on tier), and guest wishes data is deleted 30 days after your event.'
+      a: 'Hosting is included for 12 months by default. We can extend it on request.'
+    },
+    {
+      q: 'How do I pay and what is the process?',
+      a: 'Choose a template, message us on WhatsApp with your details, pay a small advance, approve the preview, and pay the balance before going live.'
+    },
+    {
+      q: 'Can I make changes after it goes live?',
+      a: 'Yes. Small edits such as time, venue or photos are included for a limited period; larger changes are quoted separately.'
     }
   ];
 
@@ -52,6 +60,7 @@
   ].join('\n\n');
 
   const DEFAULT_SETTINGS = {
+    brand_name: 'Nikwebs',
     hero_title: 'Beautiful wedding invitation websites, ready in 48 hours',
     hero_subtitle:
       'Minimal, mobile-first digital invitations crafted for modern couples. Preview any design with your own names before ordering.',
@@ -82,6 +91,7 @@
       '3 rounds of revisions',
       '12 months hosting + priority support'
     ].join('\n'),
+    faq_items: JSON.stringify(DEFAULT_FAQ),
     faq_json: JSON.stringify(DEFAULT_FAQ),
     terms_text: DEFAULT_TERMS
   };
@@ -255,6 +265,17 @@
     els.forEach((el) => io.observe(el));
   }
 
+  function applyBrandName(settings) {
+    const brand = (settings && settings.brand_name) || DEFAULT_SETTINGS.brand_name;
+    const initial = brand.trim().charAt(0).toUpperCase() || 'N';
+    document.querySelectorAll('.js-brand-name').forEach((el) => {
+      el.textContent = brand;
+    });
+    document.querySelectorAll('.js-brand-mark').forEach((el) => {
+      el.textContent = initial;
+    });
+  }
+
   window.SITE_HELPERS = {
     DEFAULT_SETTINGS,
     DEFAULT_FAQ,
@@ -271,6 +292,7 @@
     parseFaq,
     loadSettings,
     clearSettingsCache,
-    initScrollReveal
+    initScrollReveal,
+    applyBrandName
   };
 })();

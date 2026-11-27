@@ -178,6 +178,22 @@
     });
   }
 
+  function observeScale(wrap, iframe) {
+    if (!wrap || !iframe) return;
+    const apply = () => {
+      const w = wrap.clientWidth;
+      if (w > 0) {
+        iframe.style.setProperty('--s', String(w / 402));
+      }
+    };
+    apply();
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(apply).observe(wrap);
+    } else {
+      window.addEventListener('resize', apply, { passive: true });
+    }
+  }
+
   function refreshPreview(skipRateLimit = false) {
     if (!currentTemplate) return;
     const statusEl = document.getElementById('previewStatus');
@@ -191,19 +207,67 @@
 
     const params = getSanitizedInputs();
     const iframe = document.getElementById('demoIframe');
+    const desktopIframe = document.getElementById('demoDesktopIframe');
+    const skeleton = document.getElementById('tplSkeleton');
+    const fallbackWrap = document.getElementById('tplFallback');
+    const fallbackImg = document.getElementById('tplFallbackImg');
+    const fallbackBtn = document.getElementById('tplFallbackBtn');
     const directLink = document.getElementById('openDemoDirect');
 
+    fallbackImg.src = currentTemplate.thumbnail_url || '/assets/thumb-botanical.svg';
+
     if (currentTemplate.demo_url.includes('ateliersage.example')) {
+      skeleton.style.display = 'none';
+      fallbackWrap.classList.remove('visible');
       iframe.removeAttribute('src');
-      iframe.srcdoc = buildSampleSrcdoc(currentTemplate, params);
+      const doc = buildSampleSrcdoc(currentTemplate, params);
+      iframe.srcdoc = doc;
+      iframe.style.opacity = '1';
+      if (desktopIframe) desktopIframe.srcdoc = doc;
       if (directLink) directLink.style.display = 'none';
     } else {
       const targetUrl = buildDemoUrl(currentTemplate.demo_url, params);
       iframe.removeAttribute('srcdoc');
-      iframe.src = targetUrl;
+      skeleton.style.display = 'block';
+      fallbackWrap.classList.remove('visible');
+      iframe.style.opacity = '0';
+      if (fallbackBtn) fallbackBtn.href = targetUrl;
       if (directLink) {
         directLink.style.display = 'inline';
         directLink.href = targetUrl;
+      }
+
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          console.warn('[Nikwebs template preview] Timeout loading:', targetUrl);
+          skeleton.style.display = 'none';
+          fallbackWrap.classList.add('visible');
+        }
+      }, 8000);
+
+      iframe.onload = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        skeleton.style.display = 'none';
+        fallbackWrap.classList.remove('visible');
+        iframe.style.opacity = '1';
+      };
+
+      iframe.onerror = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        console.warn('[Nikwebs template preview] Error loading:', targetUrl);
+        skeleton.style.display = 'none';
+        fallbackWrap.classList.add('visible');
+      };
+
+      iframe.src = targetUrl;
+      if (desktopIframe && document.getElementById('desktopFrameWrap').style.display !== 'none') {
+        desktopIframe.src = targetUrl;
       }
     }
     updateOrderLinks(params);
@@ -303,27 +367,13 @@
   }
 
   function renderTemplateDetails() {
-    document.title = `${currentTemplate.name} — Live Preview | Atelier Sage`;
+    window.SITE_HELPERS.applyBrandName(currentSettings);
+    const brand = (currentSettings && currentSettings.brand_name) || 'Nikwebs';
+    document.title = `${currentTemplate.name} — Live Preview | ${brand}`;
     document.getElementById('tplName').textContent = currentTemplate.name;
     document.getElementById('tplTagline').textContent = currentTemplate.tagline || '';
-    document.getElementById('tplTier').textContent = currentTemplate.price_tier;
     document.getElementById('inputTier').value = currentTemplate.price_tier || 'standard';
     document.getElementById('orderRefDisplay').textContent = orderRef;
-
-    const chips = document.getElementById('tplChips');
-    chips.textContent = '';
-    (currentTemplate.tags || []).forEach((tag) => {
-      const span = document.createElement('span');
-      span.className = 'chip';
-      span.textContent = tag;
-      chips.appendChild(span);
-    });
-    (currentTemplate.languages || []).forEach((lang) => {
-      const span = document.createElement('span');
-      span.className = 'chip chip-lang';
-      span.textContent = lang;
-      chips.appendChild(span);
-    });
 
     updateTierDisplay(document.getElementById('inputTier').value);
   }
@@ -331,10 +381,14 @@
   function setupInteractions() {
     const mobileBtn = document.getElementById('btnMobileFrame');
     const desktopBtn = document.getElementById('btnDesktopFrame');
-    const frame = document.getElementById('deviceFrame');
+    const mobileWrap = document.getElementById('mobilePhoneWrap');
+    const desktopWrap = document.getElementById('desktopFrameWrap');
+
+    observeScale(document.getElementById('tplScaledWrap'), document.getElementById('demoIframe'));
 
     mobileBtn.addEventListener('click', () => {
-      frame.classList.remove('desktop-mode');
+      mobileWrap.style.display = 'block';
+      desktopWrap.style.display = 'none';
       mobileBtn.classList.add('active');
       desktopBtn.classList.remove('active');
       mobileBtn.setAttribute('aria-pressed', 'true');
@@ -342,7 +396,13 @@
     });
 
     desktopBtn.addEventListener('click', () => {
-      frame.classList.add('desktop-mode');
+      mobileWrap.style.display = 'none';
+      desktopWrap.style.display = 'block';
+      const desktopIframe = document.getElementById('demoDesktopIframe');
+      const params = getSanitizedInputs();
+      if (!currentTemplate.demo_url.includes('ateliersage.example')) {
+        desktopIframe.src = buildDemoUrl(currentTemplate.demo_url, params);
+      }
       desktopBtn.classList.add('active');
       mobileBtn.classList.remove('active');
       desktopBtn.setAttribute('aria-pressed', 'true');

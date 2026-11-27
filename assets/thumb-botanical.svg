@@ -1,11 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
-  <rect width="800" height="600" fill="#F2EFE9"/>
-  <rect x="60" y="48" width="680" height="504" rx="20" fill="#FFFFFF" stroke="#D8D2C7" stroke-width="2"/>
-  <circle cx="400" cy="180" r="64" fill="#EAF0EC"/>
-  <path d="M368 202c18-32 46-48 64-52-8 22-24 44-52 58z" fill="#4A6151"/>
-  <path d="M432 202c-18-32-46-48-64-52 8 22 24 44 52 58z" fill="#7D9384"/>
-  <text x="400" y="305" text-anchor="middle" font-family="Georgia, serif" font-size="38" fill="#1F2421">Botanical Sage</text>
-  <text x="400" y="350" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#525B55" letter-spacing="3">CLARA &amp; JULIAN</text>
-  <line x1="300" y1="388" x2="500" y2="388" stroke="#D8D2C7" stroke-width="2"/>
-  <text x="400" y="430" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#4A6151">JUNE 14 • LAKE COMO</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+  <rect width="800" height="1000" fill="#EDF1F4"/>
+  <rect x="60" y="60" width="680" height="880" rx="28" fill="#FFFFFF" stroke="#DDE3E8" stroke-width="2"/>
+  <circle cx="400" cy="300" r="80" fill="#F6F8FA"/>
+  <text x="400" y="470" text-anchor="middle" font-family="Georgia, serif" font-size="44" fill="#3A0F34">Royal Nikah</text>
+  <text x="400" y="530" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#6B6471" letter-spacing="4">AYSHA &amp; IMRAN</text>
+  <line x1="290" y1="590" x2="510" y2="590" stroke="#EAAA00" stroke-width="2"/>
+  <text x="400" y="650" text-anchor="middle" font-family="sans-serif" font-size="18" fill="#3A0F34">DECEMBER 18 • BENGALURU</text>
 </svg>

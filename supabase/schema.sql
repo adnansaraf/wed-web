@@ -136,13 +136,15 @@ alter table public.templates
 
 -- 8. Seed default INR pricing & site settings (idempotent)
 insert into public.site_settings (key, value) values
+  ('brand_name', 'Nikwebs'),
   ('price_basic', '3000'),
   ('price_standard', '6000'),
   ('price_premium', '10000'),
   ('popular_tier', 'standard'),
   ('features_basic', E'1-page mobile-first invitation\nCouple names, date, time & map link\n1 language included\n1 round of revisions\n6 months hosting'),
   ('features_standard', E'Full story, schedule & photo gallery\nRSVP & guest wishes section\nUp to 2 languages\n2 rounds of revisions\n6 months hosting + 48h delivery'),
-  ('features_premium', E'Custom color & font pairing\nMulti-event weekend itinerary & FAQ\nRSVP, guest wishes & gift registry\n3 rounds of revisions\n12 months hosting + priority support')
+  ('features_premium', E'Custom color & font pairing\nMulti-event weekend itinerary & FAQ\nRSVP, guest wishes & gift registry\n3 rounds of revisions\n12 months hosting + priority support'),
+  ('faq_items', '[{"q":"How fast will our wedding invitation website be ready?","a":"Most invitations are ready within 48 hours of receiving your details and photos. Premium designs with extra customization may take 3 to 5 days."},{"q":"Can we test our names before ordering?","a":"Yes. Open any template, enter your names, date and venue, and the preview updates instantly. It is preview only; your final invitation is customized and hosted by us."},{"q":"What languages do you support?","a":"English and Malayalam, or both together. Tell us your preference when you order."},{"q":"How long does the website stay online?","a":"Hosting is included for 12 months by default. We can extend it on request."},{"q":"How do I pay and what is the process?","a":"Choose a template, message us on WhatsApp with your details, pay a small advance, approve the preview, and pay the balance before going live."},{"q":"Can I make changes after it goes live?","a":"Yes. Small edits such as time, venue or photos are included for a limited period; larger changes are quoted separately."}]')
 on conflict (key) do nothing;
 
 -- 9. Ensure SQL-created tables have role grants for anon & authenticated

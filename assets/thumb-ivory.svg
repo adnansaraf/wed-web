@@ -1,10 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
-  <rect width="800" height="600" fill="#FAF8F5"/>
-  <rect x="80" y="40" width="640" height="520" rx="16" fill="#FFFFFF" stroke="#4A6151" stroke-width="2"/>
-  <rect x="96" y="56" width="608" height="488" rx="12" fill="none" stroke="#E2DDD5" stroke-width="1.5"/>
-  <text x="400" y="150" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#4A6151" letter-spacing="5">TOGETHER WITH THEIR FAMILIES</text>
-  <text x="400" y="270" text-anchor="middle" font-family="Georgia, serif" font-size="46" fill="#1F2421">Ivory Atelier</text>
-  <text x="400" y="330" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="24" fill="#525B55">Sienna &amp; Mateo</text>
-  <rect x="310" y="390" width="180" height="44" rx="22" fill="#4A6151"/>
-  <text x="400" y="418" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="600" fill="#FFFFFF">RSVP ONLINE</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+  <rect width="800" height="1000" fill="#F6F8FA"/>
+  <rect x="70" y="60" width="660" height="880" rx="24" fill="#FFFFFF" stroke="#3A0F34" stroke-width="2"/>
+  <text x="400" y="260" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#6B6471" letter-spacing="5">TOGETHER WITH THEIR FAMILIES</text>
+  <text x="400" y="420" text-anchor="middle" font-family="Georgia, serif" font-size="52" fill="#3A0F34">Ivory Atelier</text>
+  <text x="400" y="490" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="28" fill="#6B6471">Sana &amp; Rayan</text>
+  <rect x="290" y="590" width="220" height="54" rx="27" fill="#3A0F34"/>
+  <text x="400" y="624" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="600" fill="#FFFFFF">RSVP ONLINE</text>
 </svg>

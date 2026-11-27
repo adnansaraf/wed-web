@@ -7,6 +7,8 @@
   let allTemplates = [];
   let settings = {};
   let heroCycleTimer = null;
+  let heroIndex = 0;
+  let heroPaused = false;
   let selectedRating = 5;
 
   function createEl(tag, className, text) {
@@ -14,6 +16,82 @@
     if (className) el.className = className;
     if (typeof text === 'string') el.textContent = text;
     return el;
+  }
+
+  function observeScale(wrap, iframe) {
+    if (!wrap || !iframe) return;
+    const apply = () => {
+      const w = wrap.clientWidth;
+      if (w > 0) {
+        iframe.style.setProperty('--s', String(w / 402));
+      }
+    };
+    apply();
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(apply).observe(wrap);
+    } else {
+      window.addEventListener('resize', apply, { passive: true });
+    }
+  }
+
+  function buildPreviewUrl(tpl) {
+    if (!tpl || !tpl.demo_url || tpl.demo_url.includes('ateliersage.example')) return null;
+    try {
+      const u = new URL(tpl.demo_url);
+      u.searchParams.set('preview', '1');
+      return u.toString();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function loadIframeWithFallback(iframe, url, skeletonEl, fallbackWrap, fallbackImg, fallbackBtn, thumbUrl) {
+    fallbackImg.src = thumbUrl || '/assets/thumb-botanical.svg';
+    if (!url) {
+      if (skeletonEl) skeletonEl.style.display = 'none';
+      fallbackWrap.classList.add('visible');
+      if (fallbackBtn) fallbackBtn.style.display = 'none';
+      iframe.style.opacity = '0';
+      return;
+    }
+
+    if (fallbackBtn) {
+      fallbackBtn.href = url;
+      fallbackBtn.style.display = 'inline-flex';
+    }
+    if (skeletonEl) skeletonEl.style.display = 'block';
+    fallbackWrap.classList.remove('visible');
+    iframe.style.opacity = '0';
+
+    let settled = false;
+    const timeout = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        console.warn('[Nikwebs preview] Timeout loading iframe:', url);
+        if (skeletonEl) skeletonEl.style.display = 'none';
+        fallbackWrap.classList.add('visible');
+      }
+    }, 8000);
+
+    iframe.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      if (skeletonEl) skeletonEl.style.display = 'none';
+      fallbackWrap.classList.remove('visible');
+      iframe.style.opacity = '1';
+    };
+
+    iframe.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      console.warn('[Nikwebs preview] Failed loading iframe:', url);
+      if (skeletonEl) skeletonEl.style.display = 'none';
+      fallbackWrap.classList.add('visible');
+    };
+
+    iframe.src = url;
   }
 
   function setupMobileNav() {
@@ -32,44 +110,92 @@
     });
   }
 
-  function setupHeroCycle(templates) {
+  function setupActiveNavHighlight() {
+    const navLinks = Array.from(document.querySelectorAll('#desktopNav a[href^="#"]'));
+    const sections = ['templates', 'pricing', 'reviews', 'faq']
+      .map((id) => document.getElementById(id))
+      .filter(Boolean);
+
+    if (!('IntersectionObserver' in window) || !sections.length) return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            navLinks.forEach((a) => {
+              if (!a.classList.contains('btn')) {
+                a.classList.toggle('active', a.getAttribute('href') === `#${id}`);
+              }
+            });
+          }
+        });
+      },
+      { rootMargin: '-35% 0px -55% 0px' }
+    );
+    sections.forEach((sec) => io.observe(sec));
+  }
+
+  function setupHeroPreview(templates) {
     if (!templates.length) return;
-    let idx = 0;
-    const thumb = document.getElementById('heroCycleThumb');
-    const nameEl = document.getElementById('heroCycleName');
-    const tagEl = document.getElementById('heroCycleTagline');
-    const tierEl = document.getElementById('heroCycleTier');
-    const linkEl = document.getElementById('heroCycleLink');
+    const stage = document.getElementById('heroPhonesStage');
+    const wrap = document.getElementById('heroPrimaryWrap');
+    const iframe = document.getElementById('heroPrimaryIframe');
+    const secWrap = document.getElementById('heroSecondaryWrap');
+    const secIframe = document.getElementById('heroSecondaryIframe');
+    const skeleton = document.getElementById('heroSkeleton');
+    const fallbackWrap = document.getElementById('heroFallback');
+    const fallbackImg = document.getElementById('heroFallbackImg');
+    const fallbackBtn = document.getElementById('heroFallbackBtn');
     const dotsEl = document.getElementById('heroCycleDots');
 
+    observeScale(wrap, iframe);
+    observeScale(secWrap, secIframe);
+
     function renderSlide(i) {
+      heroIndex = i;
       const tpl = templates[i];
-      thumb.src = tpl.thumbnail_url || '/assets/thumb-botanical.svg';
-      thumb.alt = `${tpl.name} invitation preview`;
-      nameEl.textContent = tpl.name;
-      tagEl.textContent = tpl.tagline || '';
-      tierEl.textContent = `${tpl.price_tier} • From ${window.SITE_HELPERS.formatINR(
-        window.SITE_HELPERS.getTemplateAmount(tpl, settings)
-      )}`;
-      linkEl.href = `/template/?slug=${encodeURIComponent(tpl.slug)}`;
+      const nextTpl = templates[(i + 1) % templates.length];
       dotsEl.querySelectorAll('.hero-phone-dot').forEach((d, di) => {
         d.classList.toggle('active', di === i);
+        d.setAttribute('aria-selected', String(di === i));
       });
+      const url = buildPreviewUrl(tpl);
+      fallbackImg.alt = `${tpl.name} preview`;
+      loadIframeWithFallback(iframe, url, skeleton, fallbackWrap, fallbackImg, fallbackBtn, tpl.thumbnail_url);
+
+      const nextUrl = buildPreviewUrl(nextTpl);
+      if (secIframe && nextUrl) {
+        secIframe.src = nextUrl;
+      }
     }
 
     dotsEl.textContent = '';
-    templates.forEach((_, i) => {
-      const dot = createEl('span', `hero-phone-dot${i === 0 ? ' active' : ''}`);
+    templates.forEach((t, i) => {
+      const dot = createEl('button', `hero-phone-dot${i === 0 ? ' active' : ''}`);
+      dot.type = 'button';
+      dot.setAttribute('role', 'tab');
+      dot.setAttribute('aria-label', `Preview ${t.name}`);
+      dot.setAttribute('aria-selected', String(i === 0));
+      dot.addEventListener('click', () => renderSlide(i));
       dotsEl.appendChild(dot);
     });
 
     renderSlide(0);
-    clearInterval(heroCycleTimer);
-    if (templates.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (templates.length > 1 && !reducedMotion) {
+      stage.addEventListener('mouseenter', () => { heroPaused = true; });
+      stage.addEventListener('mouseleave', () => { heroPaused = false; });
+      document.addEventListener('visibilitychange', () => {
+        heroPaused = document.hidden;
+      });
+      clearInterval(heroCycleTimer);
       heroCycleTimer = setInterval(() => {
-        idx = (idx + 1) % templates.length;
-        renderSlide(idx);
-      }, 4000);
+        if (!heroPaused && !document.hidden) {
+          renderSlide((heroIndex + 1) % templates.length);
+        }
+      }, 6000);
     }
   }
 
@@ -80,9 +206,9 @@
 
     const popularTier = (settings.popular_tier || 'standard').toLowerCase();
     const tiers = [
-      { id: 'basic', title: 'Basic', cta: 'Choose Basic Design' },
-      { id: 'standard', title: 'Standard', cta: 'Choose Standard Design' },
-      { id: 'premium', title: 'Premium', cta: 'Choose Premium Design' }
+      { id: 'basic', title: 'Basic', cta: 'Choose Basic' },
+      { id: 'standard', title: 'Standard', cta: 'Choose Standard' },
+      { id: 'premium', title: 'Premium', cta: 'Choose Premium' }
     ];
 
     tiers.forEach((tier) => {
@@ -97,7 +223,7 @@
       card.appendChild(createEl('div', 'price-amount', H.formatINR(amount)));
 
       const ul = createEl('ul', 'pricing-list');
-      H.getTierFeatures(tier.id, settings).forEach((feat) => {
+      H.getTierFeatures(tier.id, settings).slice(0, 6).forEach((feat) => {
         ul.appendChild(createEl('li', '', feat));
       });
       card.appendChild(ul);
@@ -112,80 +238,100 @@
 
   function applySettings() {
     const H = window.SITE_HELPERS;
+    H.applyBrandName(settings);
+    const brand = settings.brand_name || 'Nikwebs';
+    document.title = `${brand} — Custom Wedding Invitation Websites`;
     document.getElementById('heroTitle').textContent = settings.hero_title;
     document.getElementById('heroSubtitle').textContent = settings.hero_subtitle;
+    document.getElementById('footerYear').textContent = String(new Date().getFullYear());
 
     renderPricing();
 
-    const waBtn = document.getElementById('footerWhatsapp');
-    waBtn.href = H.formatWhatsAppUrl(
+    const waUrl = H.formatWhatsAppUrl(
       settings.whatsapp_number,
       'Hi! I would like to inquire about a custom wedding invitation website.'
     );
-
-    const igBtn = document.getElementById('footerInstagram');
-    igBtn.href = H.formatInstagramUrl(settings.instagram_handle);
+    document.getElementById('navWhatsapp').href = waUrl;
+    document.getElementById('mobileWhatsapp').href = waUrl;
+    document.getElementById('footerWhatsapp').href = waUrl;
+    document.getElementById('footerInstagram').href = H.formatInstagramUrl(settings.instagram_handle);
 
     const faqList = document.getElementById('faqList');
     faqList.textContent = '';
-    const faqs = H.parseFaq(settings.faq_json);
-    for (const item of faqs) {
-      const details = createEl('details', 'faq-item glass');
-      const summary = createEl('summary', '', item.q);
+    const faqs = H.parseFaq(settings.faq_items || settings.faq_json).slice(0, 10);
+
+    faqs.forEach((item, idx) => {
+      const isOpen = idx === 0;
+      const wrap = createEl('div', `faq-item glass${isOpen ? ' open' : ''}`);
+      const panelId = `faq-panel-${idx}`;
+
+      const btn = createEl('button', 'faq-trigger');
+      btn.type = 'button';
+      btn.setAttribute('aria-expanded', String(isOpen));
+      btn.setAttribute('aria-controls', panelId);
+
+      const qSpan = createEl('span', '', item.q);
+      const icon = createEl('span', 'faq-icon', isOpen ? '−' : '+');
+      icon.setAttribute('aria-hidden', 'true');
+      btn.append(qSpan, icon);
+
+      const panel = createEl('div', 'faq-panel');
+      panel.id = panelId;
+      panel.setAttribute('role', 'region');
+      const inner = createEl('div', 'faq-panel-inner');
       const ans = createEl('div', 'faq-answer', item.a);
-      details.appendChild(summary);
-      details.appendChild(ans);
-      faqList.appendChild(details);
-    }
+      inner.appendChild(ans);
+      panel.appendChild(inner);
+
+      btn.addEventListener('click', () => {
+        const currentlyOpen = wrap.classList.contains('open');
+        faqList.querySelectorAll('.faq-item').forEach((other) => {
+          other.classList.remove('open');
+          const ob = other.querySelector('.faq-trigger');
+          const oi = other.querySelector('.faq-icon');
+          if (ob) ob.setAttribute('aria-expanded', 'false');
+          if (oi) oi.textContent = '+';
+        });
+        if (!currentlyOpen) {
+          wrap.classList.add('open');
+          btn.setAttribute('aria-expanded', 'true');
+          icon.textContent = '−';
+        }
+      });
+
+      wrap.append(btn, panel);
+      faqList.appendChild(wrap);
+    });
   }
 
-  function populateFilterOptions(templates) {
-    const tagSel = document.getElementById('filterTag');
-    const langSel = document.getElementById('filterLanguage');
+  function populateReviewTemplates(templates) {
     const revSel = document.getElementById('revTemplate');
+    if (!revSel) return;
+    templates.forEach((t) => {
+      const opt = document.createElement('option');
+      opt.value = t.slug;
+      opt.textContent = t.name;
+      revSel.appendChild(opt);
+    });
+  }
 
-    const tags = new Set();
-    const langs = new Set();
-    for (const t of templates) {
-      (t.tags || []).forEach((tg) => tags.add(tg));
-      (t.languages || []).forEach((ln) => langs.add(ln));
-      if (revSel) {
-        const opt = document.createElement('option');
-        opt.value = t.slug;
-        opt.textContent = t.name;
-        revSel.appendChild(opt);
-      }
-    }
-
-    Array.from(tags)
-      .sort()
-      .forEach((tag) => {
-        const opt = document.createElement('option');
-        opt.value = tag;
-        opt.textContent = tag.charAt(0).toUpperCase() + tag.slice(1);
-        tagSel.appendChild(opt);
-      });
-
-    Array.from(langs)
-      .sort()
-      .forEach((lang) => {
-        const opt = document.createElement('option');
-        opt.value = lang;
-        opt.textContent = lang.toUpperCase();
-        langSel.appendChild(opt);
-      });
+  function resetAllFilters() {
+    document.getElementById('filterSearch').value = '';
+    document.getElementById('filterPrice').value = 'all';
+    renderGallery();
   }
 
   function renderGallery() {
     const H = window.SITE_HELPERS;
     const grid = document.getElementById('galleryGrid');
-    const tagVal = document.getElementById('filterTag').value;
-    const langVal = document.getElementById('filterLanguage').value;
+    const query = (document.getElementById('filterSearch').value || '').trim().toLowerCase();
     const priceVal = document.getElementById('filterPrice').value;
 
     const filtered = allTemplates.filter((t) => {
-      if (tagVal !== 'all' && !(t.tags || []).includes(tagVal)) return false;
-      if (langVal !== 'all' && !(t.languages || []).includes(langVal)) return false;
+      if (query) {
+        const hay = `${t.name} ${t.tagline || ''}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
       if (priceVal !== 'all' && t.price_tier !== priceVal) return false;
       return true;
     });
@@ -193,59 +339,104 @@
     grid.textContent = '';
 
     if (filtered.length === 0) {
-      const empty = createEl(
-        'div',
-        'empty-state glass col-span-12',
-        'No templates match your selected filters. Try resetting the filters.'
-      );
+      const empty = createEl('div', 'empty-state glass col-span-12');
+      empty.appendChild(document.createTextNode('No templates match. '));
+      const resetLink = createEl('button', 'btn btn-secondary btn-sm', 'Reset filters');
+      resetLink.type = 'button';
+      resetLink.style.marginLeft = '8px';
+      resetLink.addEventListener('click', resetAllFilters);
+      empty.appendChild(resetLink);
       grid.appendChild(empty);
       return;
     }
 
+    const lazyTargets = [];
+
     for (const tpl of filtered) {
       const card = createEl('article', 'template-card glass col-span-4');
-
       const thumbWrap = createEl('div', 'template-thumb-wrap');
-      const img = document.createElement('img');
-      img.className = 'template-thumb';
-      img.src = tpl.thumbnail_url || '/assets/thumb-botanical.svg';
-      img.alt = `${tpl.name} wedding invitation template preview`;
-      img.width = 800;
-      img.height = 600;
-      img.loading = 'lazy';
-      thumbWrap.appendChild(img);
+
+      if (tpl.thumbnail_url) {
+        const img = document.createElement('img');
+        img.className = 'template-thumb';
+        img.src = tpl.thumbnail_url;
+        img.alt = `${tpl.name} wedding invitation template preview`;
+        img.width = 800;
+        img.height = 1000;
+        img.loading = 'lazy';
+        thumbWrap.appendChild(img);
+      } else {
+        const previewUrl = buildPreviewUrl(tpl);
+        const scaledWrap = createEl('div', 'scaled-iframe-wrap');
+        const skeleton = createEl('div', 'skeleton-shimmer');
+        const fallbackWrap = createEl('div', 'preview-fallback');
+        const fallbackImg = document.createElement('img');
+        fallbackImg.alt = `${tpl.name} preview`;
+        const fallbackBtn = createEl('a', 'btn btn-primary btn-sm preview-fallback-btn', 'Open live demo');
+        fallbackBtn.target = '_blank';
+        fallbackBtn.rel = 'noopener noreferrer';
+        fallbackWrap.append(fallbackImg, fallbackBtn);
+
+        const iframe = document.createElement('iframe');
+        iframe.className = 'scaled-iframe';
+        iframe.title = `${tpl.name} live preview`;
+        iframe.tabIndex = -1;
+
+        scaledWrap.append(skeleton, fallbackWrap, iframe);
+        thumbWrap.appendChild(scaledWrap);
+        observeScale(scaledWrap, iframe);
+
+        lazyTargets.push({ el: scaledWrap, iframe, url: previewUrl, skeleton, fallbackWrap, fallbackImg, fallbackBtn, thumbUrl: tpl.thumbnail_url });
+      }
 
       const body = createEl('div', 'template-body');
-      const top = createEl('div', 'template-top');
       const title = createEl('h3', '', tpl.name);
-      const amount = H.getTemplateAmount(tpl, settings);
-      const priceEl = createEl('span', 'template-price', `From ${H.formatINR(amount)}`);
-      top.appendChild(title);
-      top.appendChild(priceEl);
+      title.style.marginBottom = '4px';
 
       const tagline = createEl('p', 'template-tagline', tpl.tagline || '');
 
-      const chips = createEl('div', 'chip-row');
-      (tpl.tags || []).forEach((tag) => {
-        chips.appendChild(createEl('span', 'chip', tag));
-      });
-      (tpl.languages || []).forEach((lang) => {
-        chips.appendChild(createEl('span', 'chip chip-lang', lang));
-      });
-
-      const actions = createEl('div', 'template-actions');
+      const footerRow = createEl('div', 'template-footer-row');
+      const amount = H.getTemplateAmount(tpl, settings);
+      const priceEl = createEl('span', 'template-price', `From ${H.formatINR(amount)}`);
       const link = createEl('a', 'btn btn-primary btn-sm', 'Preview');
       link.href = `/template/?slug=${encodeURIComponent(tpl.slug)}`;
-      actions.appendChild(link);
+      footerRow.append(priceEl, link);
 
-      body.appendChild(top);
-      body.appendChild(tagline);
-      body.appendChild(chips);
-      body.appendChild(actions);
-
-      card.appendChild(thumbWrap);
-      card.appendChild(body);
+      body.append(title, tagline, footerRow);
+      card.append(thumbWrap, body);
       grid.appendChild(card);
+    }
+
+    if (lazyTargets.length) {
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                const target = lazyTargets.find((t) => t.el === entry.target);
+                if (target) {
+                  loadIframeWithFallback(
+                    target.iframe,
+                    target.url,
+                    target.skeleton,
+                    target.fallbackWrap,
+                    target.fallbackImg,
+                    target.fallbackBtn,
+                    target.thumbUrl
+                  );
+                }
+                io.unobserve(entry.target);
+              }
+            });
+          },
+          { rootMargin: '300px' }
+        );
+        lazyTargets.forEach((t) => io.observe(t.el));
+      } else {
+        lazyTargets.forEach((t) =>
+          loadIframeWithFallback(t.iframe, t.url, t.skeleton, t.fallbackWrap, t.fallbackImg, t.fallbackBtn, t.thumbUrl)
+        );
+      }
     }
   }
 
@@ -274,7 +465,7 @@
     script.textContent = JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'LocalBusiness',
-      name: 'Atelier Sage',
+      name: settings.brand_name || 'Nikwebs',
       aggregateRating: {
         '@type': 'AggregateRating',
         ratingValue: avg.toFixed(1),
@@ -326,8 +517,6 @@
     countEl.textContent = `from ${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}`;
     injectAggregateRatingJsonLd(avg, reviews.length);
 
-    const tplMap = new Map(allTemplates.map((t) => [t.slug, t.name]));
-
     reviews.forEach((rev) => {
       const card = createEl('article', 'review-card glass col-span-4');
       const stars = createEl('div', 'stars-row', renderStarsText(rev.rating));
@@ -342,13 +531,7 @@
       const dateSpan = createEl('span', '', formatRelativeDate(rev.created_at));
       meta.append(author, dateSpan);
 
-      card.append(stars, comment);
-      if (rev.template_slug && tplMap.has(rev.template_slug)) {
-        const chipRow = createEl('div', 'chip-row');
-        chipRow.appendChild(createEl('span', 'chip', tplMap.get(rev.template_slug)));
-        card.appendChild(chipRow);
-      }
-      card.appendChild(meta);
+      card.append(stars, comment, meta);
       grid.appendChild(card);
     });
   }
@@ -365,7 +548,6 @@
     const form = document.getElementById('reviewForm');
 
     function paintStars(val, previewVal = 0) {
-      const effective = previewVal || val;
       stars.forEach((btn) => {
         const v = Number(btn.dataset.val);
         btn.classList.toggle('active', v <= val);
@@ -498,6 +680,7 @@
 
   async function init() {
     setupMobileNav();
+    setupActiveNavHighlight();
     window.SITE_HELPERS.initScrollReveal();
 
     const [loadedSettings, loadedTemplates] = await Promise.all([
@@ -509,22 +692,15 @@
     allTemplates = loadedTemplates;
 
     applySettings();
-    setupHeroCycle(allTemplates);
-    populateFilterOptions(allTemplates);
+    setupHeroPreview(allTemplates);
+    populateReviewTemplates(allTemplates);
     renderGallery();
     setupReviewModal();
     await loadAndRenderReviews();
 
-    ['filterTag', 'filterLanguage', 'filterPrice'].forEach((id) => {
-      document.getElementById(id).addEventListener('change', renderGallery);
-    });
-
-    document.getElementById('resetFilters').addEventListener('click', () => {
-      document.getElementById('filterTag').value = 'all';
-      document.getElementById('filterLanguage').value = 'all';
-      document.getElementById('filterPrice').value = 'all';
-      renderGallery();
-    });
+    document.getElementById('filterSearch').addEventListener('input', renderGallery);
+    document.getElementById('filterPrice').addEventListener('change', renderGallery);
+    document.getElementById('resetFilters').addEventListener('click', resetAllFilters);
   }
 
   document.addEventListener('DOMContentLoaded', init);
