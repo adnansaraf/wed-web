@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#EAF0EC"/>
+  <rect x="70" y="55" width="660" height="490" rx="24" fill="#FAF8F5" stroke="#C8D6CD" stroke-width="2"/>
+  <ellipse cx="400" cy="175" rx="95" ry="42" fill="#FFFFFF" stroke="#7D9384" stroke-width="2"/>
+  <text x="400" y="182" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="#4A6151">O &amp; E</text>
+  <text x="400" y="295" text-anchor="middle" font-family="Georgia, serif" font-size="40" fill="#1F2421">Olive Grove</text>
+  <text x="400" y="345" text-anchor="middle" font-family="sans-serif" font-size="17" fill="#525B55">Weekend Celebration • Tuscany</text>
+  <text x="400" y="445" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#4A6151" letter-spacing="2">SEPTEMBER 20 • SAVE THE DATE</text>
+</svg>

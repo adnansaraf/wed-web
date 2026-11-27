@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <rect width="800" height="600" fill="#FAF8F5"/>
+  <rect x="80" y="40" width="640" height="520" rx="16" fill="#FFFFFF" stroke="#4A6151" stroke-width="2"/>
+  <rect x="96" y="56" width="608" height="488" rx="12" fill="none" stroke="#E2DDD5" stroke-width="1.5"/>
+  <text x="400" y="150" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#4A6151" letter-spacing="5">TOGETHER WITH THEIR FAMILIES</text>
+  <text x="400" y="270" text-anchor="middle" font-family="Georgia, serif" font-size="46" fill="#1F2421">Ivory Atelier</text>
+  <text x="400" y="330" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="24" fill="#525B55">Sienna &amp; Mateo</text>
+  <rect x="310" y="390" width="180" height="44" rx="22" fill="#4A6151"/>
+  <text x="400" y="418" text-anchor="middle" font-family="sans-serif" font-size="15" font-weight="600" fill="#FFFFFF">RSVP ONLINE</text>
+</svg>

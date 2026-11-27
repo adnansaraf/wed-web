@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin — Atelier Sage</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script defer src="/config/site.config.js"></script>
+  <script defer src="/js/supabase-client.js"></script>
+  <script defer src="/js/settings.js"></script>
+  <script defer src="/js/admin.js"></script>
+</head>
+<body class="admin-shell">
+  <!-- Login View -->
+  <main id="loginView" class="login-wrap">
+    <div class="panel-card">
+      <div class="brand" style="margin-bottom: 14px;">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>Atelier Sage Admin</span>
+      </div>
+      <p class="lead" style="font-size: 0.92rem; margin-bottom: 18px;">
+        Sign in with your authorized admin account. Public sign-ups are disabled.
+      </p>
+      <div id="loginAlert" class="alert alert-error" style="display: none;"></div>
+      <form id="loginForm">
+        <div class="form-grid">
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" required autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" required autocomplete="current-password">
+          </div>
+        </div>
+        <button type="submit" id="loginBtn" class="btn btn-primary" style="width: 100%; margin-top: 16px;">
+          Sign in
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Authenticated Admin View -->
+  <div id="adminView" style="display: none;">
+    <header class="admin-topbar">
+      <div class="container admin-topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">A</span>
+          <span>Atelier Sage Admin</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <span id="adminUserEmail" style="font-size: 0.88rem; color: var(--text-muted);"></span>
+          <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">View Public Site</a>
+          <button type="button" id="logoutBtn" class="btn btn-outline-sage btn-sm">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container" style="padding-top: 16px; padding-bottom: 56px;">
+      <div class="alert alert-info" id="sessionNotice">
+        Security notice: Your admin session automatically signs out after 30 minutes of inactivity.
+      </div>
+      <div id="adminAlert" class="alert" style="display: none;"></div>
+
+      <div class="admin-tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="templates">Templates</button>
+        <button type="button" class="tab-btn" data-tab="settings">Site Settings &amp; FAQ</button>
+        <button type="button" class="tab-btn" data-tab="stats">Click Stats</button>
+      </div>
+
+      <!-- Templates Tab -->
+      <section id="tab-templates" class="admin-panel active">
+        <div class="toolbar-row">
+          <div>
+            <h1 style="font-size: 1.5rem; margin-bottom: 4px;">Templates</h1>
+            <p class="lead" style="font-size: 0.9rem;">Drag rows to reorder. Changes go live immediately.</p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" id="saveOrderBtn" class="btn btn-secondary btn-sm" style="display: none;">Save Order</button>
+            <button type="button" id="addTemplateBtn" class="btn btn-primary btn-sm">+ Add Template</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Thumb</th>
+                <th>Name &amp; Slug</th>
+                <th>Tier</th>
+                <th>Languages</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="templatesTbody">
+              <tr><td colspan="7">Loading templates...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Settings Tab -->
+      <section id="tab-settings" class="admin-panel">
+        <div class="panel-card">
+          <h1 style="font-size: 1.5rem;">Site Settings</h1>
+          <form id="settingsForm">
+            <div class="form-grid form-grid-2">
+              <div class="field">
+                <label for="setWhatsapp">WhatsApp number (digits with country code)</label>
+                <input id="setWhatsapp" type="text" required placeholder="15550192834">
+              </div>
+              <div class="field">
+                <label for="setInstagram">Instagram handle (without @)</label>
+                <input id="setInstagram" type="text" required placeholder="ateliersage.invites">
+              </div>
+            </div>
+
+            <div class="field" style="margin-top: 12px;">
+              <label for="setHeroTitle">Hero headline</label>
+              <input id="setHeroTitle" type="text" required>
+            </div>
+            <div class="field" style="margin-top: 12px;">
+              <label for="setHeroSubtitle">Hero subtitle</label>
+              <textarea id="setHeroSubtitle" rows="2"></textarea>
+            </div>
+
+            <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-top: 12px;">
+              <div class="field">
+                <label for="setPriceBasic">Basic Price</label>
+                <input id="setPriceBasic" type="text" required>
+              </div>
+              <div class="field">
+                <label for="setPriceStandard">Standard Price</label>
+                <input id="setPriceStandard" type="text" required>
+              </div>
+              <div class="field">
+                <label for="setPricePremium">Premium Price</label>
+                <input id="setPricePremium" type="text" required>
+              </div>
+            </div>
+
+            <div style="margin-top: 20px;">
+              <div class="toolbar-row">
+                <h2 style="font-size: 1.2rem; margin: 0;">FAQ Items</h2>
+                <button type="button" id="addFaqBtn" class="btn btn-secondary btn-sm">+ Add FAQ</button>
+              </div>
+              <div id="faqEditorList"></div>
+            </div>
+
+            <div class="field" style="margin-top: 16px;">
+              <label for="setTerms">Terms &amp; Refund Policy (/terms/)</label>
+              <textarea id="setTerms" rows="8"></textarea>
+            </div>
+
+            <button type="submit" id="saveSettingsBtn" class="btn btn-primary" style="margin-top: 16px;">
+              Save Settings
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Stats Tab -->
+      <section id="tab-stats" class="admin-panel">
+        <div class="toolbar-row">
+          <div>
+            <h1 style="font-size: 1.5rem; margin-bottom: 4px;">Template Click Stats</h1>
+            <p class="lead" style="font-size: 0.9rem;">Anonymous interaction counts per template.</p>
+          </div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <label for="statsRange" class="sr-only">Date range</label>
+            <select id="statsRange" style="min-height: 38px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);">
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+            </select>
+            <button type="button" id="refreshStatsBtn" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Template Slug</th>
+                <th>Preview Opened</th>
+                <th>WhatsApp Clicks</th>
+                <th>Instagram Clicks</th>
+                <th>Total</th>
+              </tr>
+            </thead>
+            <tbody id="statsTbody">
+              <tr><td colspan="5">Loading stats...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add / Edit Template Modal -->
+  <div id="templateModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="toolbar-row">
+        <h2 id="modalTitle" style="margin: 0;">Add Template</h2>
+        <button type="button" id="closeModalBtn" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+      <form id="templateForm">
+        <input type="hidden" id="tplId">
+        <div class="form-grid form-grid-2">
+          <div class="field">
+            <label for="tplFormName">Name</label>
+            <input id="tplFormName" type="text" required placeholder="Botanical Sage">
+          </div>
+          <div class="field">
+            <label for="tplFormSlug">Slug (lowercase, a-z, 0-9, -)</label>
+            <input id="tplFormSlug" type="text" required pattern="^[a-z0-9-]{3,40}$" placeholder="botanical-sage">
+          </div>
+        </div>
+        <div class="field" style="margin-top: 12px;">
+          <label for="tplFormTagline">Tagline</label>
+          <input id="tplFormTagline" type="text" placeholder="Soft watercolor leaves & serif typography">
+        </div>
+        <div class="form-grid form-grid-2" style="margin-top: 12px;">
+          <div class="field">
+            <label for="tplFormTags">Tags (comma-separated)</label>
+            <input id="tplFormTags" type="text" placeholder="floral, minimalist, garden">
+          </div>
+          <div class="field">
+            <label for="tplFormLangs">Languages (comma-separated)</label>
+            <input id="tplFormLangs" type="text" value="en" placeholder="en, es">
+          </div>
+        </div>
+        <div class="form-grid form-grid-2" style="margin-top: 12px;">
+          <div class="field">
+            <label for="tplFormTier">Price Tier</label>
+            <select id="tplFormTier">
+              <option value="basic">Basic</option>
+              <option value="standard" selected>Standard</option>
+              <option value="premium">Premium</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="tplFormSort">Sort Order</label>
+            <input id="tplFormSort" type="number" value="0">
+          </div>
+        </div>
+        <div class="field" style="margin-top: 12px;">
+          <label for="tplFormDemoUrl">Demo URL (must start with https://)</label>
+          <input id="tplFormDemoUrl" type="url" required pattern="^https://.*" placeholder="https://your-template-demo.pages.dev">
+        </div>
+        <div class="field" style="margin-top: 12px;">
+          <label for="tplFormThumbFile">Upload Thumbnail (to Storage bucket "thumbnails")</label>
+          <input id="tplFormThumbFile" type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/svg+xml">
+        </div>
+        <div class="field" style="margin-top: 12px;">
+          <label for="tplFormThumbUrl">Or Thumbnail URL</label>
+          <input id="tplFormThumbUrl" type="url" placeholder="https://...">
+        </div>
+        <div style="margin-top: 14px; display: flex; align-items: center; gap: 8px;">
+          <input id="tplFormActive" type="checkbox" checked style="width: 18px; height: 18px;">
+          <label for="tplFormActive" style="margin: 0; font-weight: 600;">Active (visible on public site)</label>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px;">
+          <button type="submit" id="saveTemplateBtn" class="btn btn-primary">Save Template</button>
+          <button type="button" id="testDemoBtn" class="btn btn-outline-sage">Test Demo (Sample Names)</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</body>
+</html>
