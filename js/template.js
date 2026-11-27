@@ -1,42 +1,42 @@
 /**
- * Template preview page (/template/?slug=...)
- * Security:
- * - Sanitizes and length-limits all form inputs, uses textContent only.
- * - Never stores typed names in localStorage/sessionStorage/DB.
- * - Client-side rate limit on iframe reloads.
- * - Embeds demos with ?preview=1.
- * - Logs anonymous click events (preview_opened, whatsapp_click, instagram_click).
+ * Template preview & order page (/template/?slug=...)
  */
 (function () {
-  const TIER_FEATURES = {
-    basic: [
-      '1-page mobile-first invitation',
-      'Couple names, date, time & map link',
-      '1 language included',
-      '1 round of revisions',
-      '6 months hosting'
-    ],
-    standard: [
-      'Full story, schedule & photo gallery',
-      'RSVP & guest wishes section',
-      'Up to 2 languages',
-      '2 rounds of revisions',
-      '6 months hosting + 48h delivery'
-    ],
-    premium: [
-      'Custom color & font pairing',
-      'Multi-event weekend itinerary & FAQ',
-      'RSVP, guest wishes & gift registry',
-      '3 rounds of revisions',
-      '12 months hosting + priority support'
-    ]
-  };
-
   const MAX_RELOADS_PER_MINUTE = 15;
+  const ORDER_REF_KEY = 'atelier_order_ref_v1';
   const reloadTimestamps = [];
   let debounceTimer = null;
   let currentTemplate = null;
   let currentSettings = null;
+  let firstPartner = 'groom';
+  let orderRef = '';
+
+  function getOrCreateOrderRef() {
+    try {
+      const existing = sessionStorage.getItem(ORDER_REF_KEY);
+      if (existing && /^NW-\d{6}-[A-Z2-9]{4}$/.test(existing)) {
+        return existing;
+      }
+    } catch (_) {
+      // ignore
+    }
+    const now = new Date();
+    const yy = String(now.getFullYear()).slice(-2);
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 4; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    const ref = `NW-${yy}${mm}${dd}-${code}`;
+    try {
+      sessionStorage.setItem(ORDER_REF_KEY, ref);
+    } catch (_) {
+      // ignore
+    }
+    return ref;
+  }
 
   function escapeHtmlForSrcdoc(str) {
     return String(str)
@@ -47,12 +47,25 @@
       .replace(/'/g, '&#39;');
   }
 
+  function formatDisplayDate(rawDate) {
+    if (!rawDate) return '';
+    const d = new Date(`${rawDate}T00:00:00`);
+    if (Number.isNaN(d.getTime())) return rawDate;
+    return new Intl.DateTimeFormat('en-IN', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    }).format(d);
+  }
+
   function buildSampleSrcdoc(tpl, params) {
-    const groom = escapeHtmlForSrcdoc(params.groom || 'Julian');
-    const bride = escapeHtmlForSrcdoc(params.bride || 'Clara');
-    const date = escapeHtmlForSrcdoc(params.date || 'June 14, 2027');
-    const time = escapeHtmlForSrcdoc(params.time || '4:30 PM');
-    const venue = escapeHtmlForSrcdoc(params.venue || 'Villa Balbiano, Lake Como');
+    const groom = escapeHtmlForSrcdoc(params.groom || 'Imran');
+    const bride = escapeHtmlForSrcdoc(params.bride || 'Aysha');
+    const first = params.first === 'bride' ? bride : groom;
+    const second = params.first === 'bride' ? groom : bride;
+    const date = escapeHtmlForSrcdoc(formatDisplayDate(params.date) || 'December 18, 2026');
+    const time = escapeHtmlForSrcdoc(params.time || '6:30 PM');
+    const venue = escapeHtmlForSrcdoc(params.venue || 'Taj West End, Bengaluru');
     const title = escapeHtmlForSrcdoc(tpl.name);
 
     return `<!DOCTYPE html>
@@ -62,22 +75,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <style>
-  body{margin:0;font-family:Georgia,serif;background:#FAF8F5;color:#1F2421;text-align:center;padding:44px 20px 64px;}
-  .ribbon{position:fixed;top:12px;right:-36px;background:#4A6151;color:#fff;font-family:sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;padding:6px 44px;transform:rotate(32deg);box-shadow:0 2px 6px rgba(0,0,0,.15);}
-  .card{max-width:340px;margin:16px auto 0;background:#fff;border:1px solid #E2DDD5;border-radius:18px;padding:34px 22px;box-shadow:0 6px 20px rgba(0,0,0,.05);}
-  .eyebrow{font-family:sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#4A6151;margin-bottom:14px;}
-  h1{font-size:30px;margin:0 0 8px;line-height:1.2;}
-  .amp{font-style:italic;color:#7D9384;font-weight:400;}
-  .meta{font-family:sans-serif;font-size:14px;color:#525B55;margin:18px 0;line-height:1.6;}
-  .divider{width:56px;height:1px;background:#D8D2C7;margin:18px auto;}
-  .disabled-btn{display:inline-block;padding:10px 20px;border-radius:999px;background:#EAF0EC;color:#525B55;font-family:sans-serif;font-size:12px;font-weight:600;}
+  body{margin:0;font-family:Georgia,serif;background:#FAF4EC;color:#2A1A1D;text-align:center;padding:44px 20px 64px;}
+  .ribbon{position:fixed;top:12px;right:-36px;background:#6B1F2E;color:#FAF4EC;font-family:sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;padding:6px 44px;transform:rotate(32deg);box-shadow:0 2px 6px rgba(0,0,0,.15);}
+  .card{max-width:340px;margin:16px auto 0;background:#FFFDF9;border:1px solid rgba(107,31,46,.16);border-radius:18px;padding:34px 22px;box-shadow:0 10px 30px rgba(74,20,32,.08);}
+  .eyebrow{font-family:sans-serif;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#B98F4E;margin-bottom:14px;}
+  h1{font-size:30px;margin:0 0 8px;line-height:1.2;color:#6B1F2E;}
+  .amp{font-style:italic;color:#B98F4E;font-weight:400;}
+  .meta{font-family:sans-serif;font-size:14px;color:#7A6A66;margin:18px 0;line-height:1.6;}
+  .divider{width:56px;height:1px;background:#B98F4E;margin:18px auto;}
+  .disabled-btn{display:inline-block;padding:10px 20px;border-radius:999px;background:#F1E6D6;color:#7A6A66;font-family:sans-serif;font-size:12px;font-weight:600;}
 </style>
 </head>
 <body>
   <div class="ribbon">PREVIEW ONLY</div>
   <div class="card">
     <div class="eyebrow">${title} • Invite</div>
-    <h1>${bride} <span class="amp">&amp;</span> ${groom}</h1>
+    <h1>${first} <span class="amp">&amp;</span> ${second}</h1>
     <div class="divider"></div>
     <div class="meta">
       <strong>${date}</strong><br>
@@ -93,20 +106,32 @@
   function getSanitizedInputs() {
     const H = window.SITE_HELPERS;
     return {
+      first: firstPartner,
       groom: H.sanitizeText(document.getElementById('inputGroom').value, 40),
       bride: H.sanitizeText(document.getElementById('inputBride').value, 40),
-      date: H.sanitizeText(document.getElementById('inputDate').value, 40),
+      gf: H.sanitizeText(document.getElementById('inputGf').value, 40),
+      gm: H.sanitizeText(document.getElementById('inputGm').value, 40),
+      bf: H.sanitizeText(document.getElementById('inputBf').value, 40),
+      bm: H.sanitizeText(document.getElementById('inputBm').value, 40),
+      date: H.sanitizeText(document.getElementById('inputDate').value, 30),
       time: H.sanitizeText(document.getElementById('inputTime').value, 30),
-      venue: H.sanitizeText(document.getElementById('inputVenue').value, 80)
+      venue: H.sanitizeText(document.getElementById('inputVenue').value, 80),
+      language: document.getElementById('inputLanguage').value,
+      tier: document.getElementById('inputTier').value
     };
   }
 
   function buildDemoUrl(baseUrl, params) {
     const url = new URL(baseUrl);
     url.searchParams.set('preview', '1');
+    url.searchParams.set('first', params.first);
     if (params.groom) url.searchParams.set('groom', params.groom);
     if (params.bride) url.searchParams.set('bride', params.bride);
-    if (params.date) url.searchParams.set('date', params.date);
+    if (params.gf) url.searchParams.set('gf', params.gf);
+    if (params.gm) url.searchParams.set('gm', params.gm);
+    if (params.bf) url.searchParams.set('bf', params.bf);
+    if (params.bm) url.searchParams.set('bm', params.bm);
+    if (params.date) url.searchParams.set('date', formatDisplayDate(params.date));
     if (params.time) url.searchParams.set('time', params.time);
     if (params.venue) url.searchParams.set('venue', params.venue);
     return url.toString();
@@ -122,6 +147,35 @@
     }
     reloadTimestamps.push(now);
     return true;
+  }
+
+  function getSelectedPriceAmount(tier) {
+    const H = window.SITE_HELPERS;
+    if (
+      currentTemplate &&
+      tier === currentTemplate.price_tier &&
+      currentTemplate.price_inr !== null &&
+      currentTemplate.price_inr !== undefined &&
+      currentTemplate.price_inr !== ''
+    ) {
+      const n = parseInt(currentTemplate.price_inr, 10);
+      if (Number.isFinite(n) && n > 0) return n;
+    }
+    return H.getTierAmount(tier, currentSettings);
+  }
+
+  function updateTierDisplay(tier) {
+    const H = window.SITE_HELPERS;
+    const amount = getSelectedPriceAmount(tier);
+    document.getElementById('tplPrice').textContent = amount > 0 ? H.formatINR(amount) : 'Custom quote';
+
+    const featuresEl = document.getElementById('tplFeatures');
+    featuresEl.textContent = '';
+    H.getTierFeatures(tier, currentSettings).forEach((feat) => {
+      const li = document.createElement('li');
+      li.textContent = feat;
+      featuresEl.appendChild(li);
+    });
   }
 
   function refreshPreview(skipRateLimit = false) {
@@ -155,13 +209,53 @@
     updateOrderLinks(params);
   }
 
+  function formatParents(relation, father, mother) {
+    if (father && mother) return ` (${relation} ${father} & ${mother})`;
+    if (father) return ` (${relation} ${father})`;
+    if (mother) return ` (${relation} ${mother})`;
+    return '';
+  }
+
   function buildOrderMessage(params) {
-    const names =
-      params.bride || params.groom
-        ? `${params.bride || 'Bride'} & ${params.groom || 'Groom'}`
-        : 'our upcoming wedding';
-    const datePart = params.date ? ` on ${params.date}` : '';
-    return `Hi! I'd like to order the "${currentTemplate.name}" wedding invitation template (${currentTemplate.price_tier} tier) for ${names}${datePart}.`;
+    const H = window.SITE_HELPERS;
+    const tierLabel = params.tier.charAt(0).toUpperCase() + params.tier.slice(1);
+    const amount = getSelectedPriceAmount(params.tier);
+    const tierPart = amount > 0 ? ` (${tierLabel} tier, ${H.formatINR(amount)})` : '';
+
+    const lines = [
+      `Hi! I'd like to order the "${currentTemplate.name}" wedding invitation template${tierPart} for our upcoming wedding.`,
+      '',
+      `Order ref: ${orderRef}`
+    ];
+
+    if (params.groom && params.bride) {
+      const first = params.first === 'bride' ? params.bride : params.groom;
+      const second = params.first === 'bride' ? params.groom : params.bride;
+      lines.push(`Names: ${first} & ${second}`);
+    } else if (params.groom || params.bride) {
+      lines.push(`Names: ${params.groom || params.bride}`);
+    }
+
+    if (params.groom) {
+      lines.push(`Groom: ${params.groom}${formatParents('S/o', params.gf, params.gm)}`);
+    }
+    if (params.bride) {
+      lines.push(`Bride: ${params.bride}${formatParents('D/o', params.bf, params.bm)}`);
+    }
+
+    const dateStr = formatDisplayDate(params.date);
+    if (dateStr && params.time) {
+      lines.push(`Date: ${dateStr}, ${params.time}`);
+    } else if (dateStr || params.time) {
+      lines.push(`Date: ${dateStr || params.time}`);
+    }
+
+    if (params.venue) lines.push(`Venue: ${params.venue}`);
+    if (params.language) lines.push(`Language: ${params.language}`);
+    lines.push(`Template link: ${window.location.href}`);
+    lines.push('Phone: ');
+
+    return lines.join('\n');
   }
 
   function updateOrderLinks(params) {
@@ -182,7 +276,7 @@
         event: eventName
       });
     } catch (_) {
-      // Non-blocking analytics
+      // Non-blocking
     }
   }
 
@@ -194,7 +288,7 @@
     try {
       const { data, error } = await sb
         .from('templates')
-        .select('id, slug, name, tagline, tags, languages, price_tier, demo_url, thumbnail_url')
+        .select('id, slug, name, tagline, tags, languages, price_tier, price_inr, demo_url, thumbnail_url')
         .eq('slug', slug)
         .eq('active', true)
         .maybeSingle();
@@ -208,18 +302,13 @@
     }
   }
 
-  function getPriceForTier(tier) {
-    if (tier === 'basic') return currentSettings.price_basic || '$49';
-    if (tier === 'premium') return currentSettings.price_premium || '$149';
-    return currentSettings.price_standard || '$89';
-  }
-
   function renderTemplateDetails() {
     document.title = `${currentTemplate.name} — Live Preview | Atelier Sage`;
     document.getElementById('tplName').textContent = currentTemplate.name;
     document.getElementById('tplTagline').textContent = currentTemplate.tagline || '';
     document.getElementById('tplTier').textContent = currentTemplate.price_tier;
-    document.getElementById('tplPrice').textContent = getPriceForTier(currentTemplate.price_tier);
+    document.getElementById('inputTier').value = currentTemplate.price_tier || 'standard';
+    document.getElementById('orderRefDisplay').textContent = orderRef;
 
     const chips = document.getElementById('tplChips');
     chips.textContent = '';
@@ -236,14 +325,7 @@
       chips.appendChild(span);
     });
 
-    const featuresEl = document.getElementById('tplFeatures');
-    featuresEl.textContent = '';
-    const list = TIER_FEATURES[currentTemplate.price_tier] || TIER_FEATURES.standard;
-    list.forEach((feat) => {
-      const li = document.createElement('li');
-      li.textContent = feat;
-      featuresEl.appendChild(li);
-    });
+    updateTierDisplay(document.getElementById('inputTier').value);
   }
 
   function setupInteractions() {
@@ -267,12 +349,40 @@
       mobileBtn.setAttribute('aria-pressed', 'false');
     });
 
-    const inputs = ['inputGroom', 'inputBride', 'inputDate', 'inputTime', 'inputVenue'];
-    inputs.forEach((id) => {
+    const groomFirstBtn = document.getElementById('btnGroomFirst');
+    const brideFirstBtn = document.getElementById('btnBrideFirst');
+    groomFirstBtn.addEventListener('click', () => {
+      firstPartner = 'groom';
+      groomFirstBtn.classList.add('active');
+      brideFirstBtn.classList.remove('active');
+      groomFirstBtn.setAttribute('aria-pressed', 'true');
+      brideFirstBtn.setAttribute('aria-pressed', 'false');
+      refreshPreview(false);
+    });
+    brideFirstBtn.addEventListener('click', () => {
+      firstPartner = 'bride';
+      brideFirstBtn.classList.add('active');
+      groomFirstBtn.classList.remove('active');
+      brideFirstBtn.setAttribute('aria-pressed', 'true');
+      groomFirstBtn.setAttribute('aria-pressed', 'false');
+      refreshPreview(false);
+    });
+
+    const previewInputs = ['inputGroom', 'inputBride', 'inputGf', 'inputGm', 'inputBf', 'inputBm', 'inputDate', 'inputTime', 'inputVenue'];
+    previewInputs.forEach((id) => {
       document.getElementById(id).addEventListener('input', () => {
         clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => refreshPreview(false), 350);
+        debounceTimer = setTimeout(() => refreshPreview(false), 400);
       });
+    });
+
+    document.getElementById('inputLanguage').addEventListener('change', () => {
+      updateOrderLinks(getSanitizedInputs());
+    });
+
+    document.getElementById('inputTier').addEventListener('change', (e) => {
+      updateTierDisplay(e.target.value);
+      updateOrderLinks(getSanitizedInputs());
     });
 
     document.getElementById('btnOrderWhatsapp').addEventListener('click', () => {
@@ -288,7 +398,7 @@
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(message);
           orderStatus.className = 'status-msg success';
-          orderStatus.textContent = 'Message copied! Opening Instagram...';
+          orderStatus.textContent = 'Message copied, paste it in the chat';
         }
       } catch (_) {
         orderStatus.className = 'status-msg';
@@ -311,6 +421,8 @@
       errorEl.textContent = 'Template not specified. Please choose a template from the gallery.';
       return;
     }
+
+    orderRef = getOrCreateOrderRef();
 
     const [settings, template] = await Promise.all([
       window.SITE_HELPERS.loadSettings(),

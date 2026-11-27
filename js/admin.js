@@ -5,7 +5,10 @@
   const INACTIVITY_LIMIT_MS = 30 * 60 * 1000;
   let inactivityTimer = null;
   let templatesCache = [];
+  let reviewsCache = [];
+  let currentSettings = {};
   let draggedRowId = null;
+  let slugManuallyEdited = false;
 
   function sb() {
     return window.APP_SUPABASE && window.APP_SUPABASE.client;
@@ -16,9 +19,10 @@
     el.className = `alert alert-${type}`;
     el.textContent = msg;
     el.style.display = 'block';
-    setTimeout(() => {
+    clearTimeout(el._hideTimer);
+    el._hideTimer = setTimeout(() => {
       el.style.display = 'none';
-    }, 5000);
+    }, 6000);
   }
 
   function resetInactivityTimer() {
@@ -51,9 +55,30 @@
     const { data: isAdmin, error } = await client.rpc('is_admin');
     if (error || !isAdmin) {
       await client.auth.signOut();
-      return { ok: false, reason: 'Access denied. Your account is not in the admins table.' };
+      return { ok: false, reason: 'Access denied. Your account is not in the public.admins table.' };
     }
     return { ok: true, user: session.user };
+  }
+
+  function toSlug(val) {
+    return String(val || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/-{2,}/g, '-')
+      .replace(/^-+/, '');
+  }
+
+  function validateSlug(slug) {
+    if (!slug || slug.length < 3 || slug.length > 40) {
+      return 'Slug must be between 3 and 40 characters.';
+    }
+    if (!/^[a-z0-9-]+$/.test(slug)) {
+      return 'Slug may only contain lowercase letters, numbers, and hyphens.';
+    }
+    if (slug.startsWith('-') || slug.endsWith('-')) {
+      return 'Slug cannot start or end with a hyphen.';
+    }
+    return '';
   }
 
   async function loadTemplates() {
@@ -82,6 +107,7 @@
   }
 
   function renderTemplatesTable() {
+    const H = window.SITE_HELPERS;
     const tbody = document.getElementById('templatesTbody');
     tbody.textContent = '';
 
@@ -100,7 +126,6 @@
       tr.draggable = true;
       tr.dataset.id = tpl.id;
 
-      // Drag events
       tr.addEventListener('dragstart', () => {
         draggedRowId = tpl.id;
         tr.classList.add('dragging');
@@ -145,16 +170,15 @@
       const br = document.createElement('br');
       const slugSpan = document.createElement('span');
       slugSpan.style.fontSize = '0.8rem';
-      slugSpan.style.color = 'var(--text-muted)';
+      slugSpan.style.color = 'var(--muted)';
       slugSpan.textContent = tpl.slug;
-      tdName.appendChild(strong);
-      tdName.appendChild(br);
-      tdName.appendChild(slugSpan);
+      tdName.append(strong, br, slugSpan);
 
       const tdTier = document.createElement('td');
       const tierBadge = document.createElement('span');
       tierBadge.className = 'tier-badge';
-      tierBadge.textContent = tpl.price_tier;
+      const amount = H.getTemplateAmount(tpl, currentSettings);
+      tierBadge.textContent = `${tpl.price_tier} • ${H.formatINR(amount)}`;
       tdTier.appendChild(tierBadge);
 
       const tdLang = document.createElement('td');
@@ -186,7 +210,7 @@
 
       const testBtn = document.createElement('button');
       testBtn.type = 'button';
-      testBtn.className = 'btn btn-outline-sage btn-sm';
+      testBtn.className = 'btn btn-secondary btn-sm';
       testBtn.textContent = 'Test Demo';
       testBtn.addEventListener('click', () => openSampleDemo(tpl.demo_url));
 
@@ -204,18 +228,37 @@
     });
   }
 
-  function openSampleDemo(demoUrl) {
+  async function openSampleDemo(demoUrl, statusEl = null) {
     if (!demoUrl || !demoUrl.startsWith('https://')) {
-      showAlert('Please enter a valid https:// demo URL first.', 'error');
+      const msg = 'Please enter a valid https:// demo URL first.';
+      if (statusEl) statusEl.textContent = msg;
+      else showAlert(msg, 'error');
       return;
     }
+
+    if (statusEl) {
+      statusEl.textContent = 'Checking demo URL...';
+    }
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      await fetch(demoUrl, { mode: 'no-cors', signal: controller.signal });
+      clearTimeout(timer);
+      if (statusEl) statusEl.textContent = '';
+    } catch (_) {
+      const warn = 'Warning: Demo URL did not respond (it may be offline or mistyped).';
+      if (statusEl) statusEl.textContent = warn;
+      else showAlert(warn, 'error');
+    }
+
     const url = new URL(demoUrl);
     url.searchParams.set('preview', '1');
-    url.searchParams.set('groom', 'Julian');
-    url.searchParams.set('bride', 'Clara');
-    url.searchParams.set('date', 'June 14, 2027');
-    url.searchParams.set('time', '4:30 PM');
-    url.searchParams.set('venue', 'Villa Balbiano, Lake Como');
+    url.searchParams.set('groom', 'Imran');
+    url.searchParams.set('bride', 'Aysha');
+    url.searchParams.set('date', 'December 18, 2026');
+    url.searchParams.set('time', '6:30 PM');
+    url.searchParams.set('venue', 'Taj West End, Bengaluru');
     window.open(url.toString(), '_blank', 'noopener,noreferrer');
   }
 
@@ -233,15 +276,29 @@
     await loadTemplates();
   }
 
+  function generateCopySlug(baseSlug) {
+    const existing = new Set(templatesCache.map((t) => t.slug));
+    const cleanBase = baseSlug.replace(/-+$/, '').slice(0, 33);
+    let candidate = `${cleanBase}-copy`;
+    let n = 2;
+    while (existing.has(candidate)) {
+      const suffix = `-${n}`;
+      candidate = `${cleanBase.slice(0, 35 - suffix.length)}-copy${suffix}`;
+      n += 1;
+    }
+    return candidate;
+  }
+
   async function duplicateTemplate(tpl) {
-    const copySlug = `${tpl.slug}-copy-${Math.floor(Math.random() * 900 + 100)}`.slice(0, 40);
+    const copySlug = generateCopySlug(tpl.slug);
     const { error } = await sb().from('templates').insert({
       slug: copySlug,
-      name: `${tpl.name} (Copy)`,
+      name: `${tpl.name} (copy)`,
       tagline: tpl.tagline,
       tags: tpl.tags,
       languages: tpl.languages,
       price_tier: tpl.price_tier,
+      price_inr: tpl.price_inr ?? null,
       demo_url: tpl.demo_url,
       thumbnail_url: tpl.thumbnail_url,
       sort_order: (tpl.sort_order || 0) + 1,
@@ -251,7 +308,7 @@
       showAlert(`Duplicate failed: ${error.message}`, 'error');
       return;
     }
-    showAlert(`Duplicated "${tpl.name}" as inactive.`, 'success');
+    showAlert(`Duplicated "${tpl.name}" as "${tpl.name} (copy)" (inactive).`, 'success');
     await loadTemplates();
   }
 
@@ -269,14 +326,19 @@
   }
 
   function openTemplateModal(tpl = null) {
+    slugManuallyEdited = Boolean(tpl);
     document.getElementById('modalTitle').textContent = tpl ? 'Edit Template' : 'Add Template';
     document.getElementById('tplId').value = tpl ? tpl.id : '';
     document.getElementById('tplFormName').value = tpl ? tpl.name : '';
     document.getElementById('tplFormSlug').value = tpl ? tpl.slug : '';
+    document.getElementById('slugError').textContent = '';
+    document.getElementById('demoUrlStatus').textContent = '';
     document.getElementById('tplFormTagline').value = tpl ? tpl.tagline || '' : '';
     document.getElementById('tplFormTags').value = tpl ? (tpl.tags || []).join(', ') : '';
     document.getElementById('tplFormLangs').value = tpl ? (tpl.languages || ['en']).join(', ') : 'en';
     document.getElementById('tplFormTier').value = tpl ? tpl.price_tier : 'standard';
+    document.getElementById('tplFormPriceOverride').value =
+      tpl && tpl.price_inr !== null && tpl.price_inr !== undefined ? tpl.price_inr : '';
     document.getElementById('tplFormSort').value = tpl ? tpl.sort_order : templatesCache.length + 1;
     document.getElementById('tplFormDemoUrl').value = tpl ? tpl.demo_url : '';
     document.getElementById('tplFormThumbUrl').value = tpl ? tpl.thumbnail_url || '' : '';
@@ -316,29 +378,49 @@
 
   async function handleTemplateSubmit(e) {
     e.preventDefault();
+    const slugEl = document.getElementById('tplFormSlug');
+    const slugErrorEl = document.getElementById('slugError');
+    const rawSlug = slugEl.value.trim().toLowerCase();
+    const slugErr = validateSlug(rawSlug);
+    if (slugErr) {
+      slugErrorEl.textContent = slugErr;
+      slugEl.focus();
+      return;
+    }
+    slugErrorEl.textContent = '';
+
+    const demoUrl = document.getElementById('tplFormDemoUrl').value.trim();
+    if (!demoUrl.startsWith('https://')) {
+      document.getElementById('demoUrlStatus').textContent = 'Demo URL must start with https://';
+      return;
+    }
+
     const saveBtn = document.getElementById('saveTemplateBtn');
     saveBtn.disabled = true;
     saveBtn.textContent = 'Saving...';
 
     try {
       const id = document.getElementById('tplId').value.trim();
-      const slug = document.getElementById('tplFormSlug').value.trim().toLowerCase();
       let thumbUrl = document.getElementById('tplFormThumbUrl').value.trim() || null;
 
-      const uploadedUrl = await uploadThumbnailIfSelected(slug);
+      const uploadedUrl = await uploadThumbnailIfSelected(rawSlug);
       if (uploadedUrl) {
         thumbUrl = uploadedUrl;
       }
 
+      const overrideRaw = document.getElementById('tplFormPriceOverride').value.trim();
+      const priceInr = overrideRaw === '' ? null : parseInt(overrideRaw, 10);
+
       const payload = {
-        slug,
+        slug: rawSlug,
         name: document.getElementById('tplFormName').value.trim(),
         tagline: document.getElementById('tplFormTagline').value.trim(),
         tags: parseCsv(document.getElementById('tplFormTags').value),
         languages: parseCsv(document.getElementById('tplFormLangs').value),
         price_tier: document.getElementById('tplFormTier').value,
+        price_inr: Number.isFinite(priceInr) && priceInr >= 0 ? priceInr : null,
         sort_order: parseInt(document.getElementById('tplFormSort').value, 10) || 0,
-        demo_url: document.getElementById('tplFormDemoUrl').value.trim(),
+        demo_url: demoUrl,
         thumbnail_url: thumbUrl,
         active: document.getElementById('tplFormActive').checked,
         updated_at: new Date().toISOString()
@@ -349,6 +431,10 @@
         : await sb().from('templates').insert(payload);
 
       if (error) {
+        if (error.code === '23505' || /duplicate key/i.test(error.message)) {
+          slugErrorEl.textContent = 'That slug is already in use. Please choose another slug.';
+          throw new Error('That slug is already in use. Please choose another slug.');
+        }
         throw new Error(error.message);
       }
 
@@ -427,16 +513,55 @@
   }
 
   async function loadSettingsForm() {
-    const settings = await window.SITE_HELPERS.loadSettings(true);
+    const H = window.SITE_HELPERS;
+    const settings = await H.loadSettings(true);
+    currentSettings = settings;
+
+    document.getElementById('setPriceBasic').value = H.parseRupees(settings.price_basic, 3000);
+    document.getElementById('setPriceStandard').value = H.parseRupees(settings.price_standard, 6000);
+    document.getElementById('setPricePremium').value = H.parseRupees(settings.price_premium, 10000);
+    document.getElementById('setPopularTier').value = settings.popular_tier || 'standard';
+    document.getElementById('setFeaturesBasic').value = settings.features_basic || H.DEFAULT_SETTINGS.features_basic;
+    document.getElementById('setFeaturesStandard').value = settings.features_standard || H.DEFAULT_SETTINGS.features_standard;
+    document.getElementById('setFeaturesPremium').value = settings.features_premium || H.DEFAULT_SETTINGS.features_premium;
+
     document.getElementById('setWhatsapp').value = settings.whatsapp_number || '';
     document.getElementById('setInstagram').value = settings.instagram_handle || '';
     document.getElementById('setHeroTitle').value = settings.hero_title || '';
     document.getElementById('setHeroSubtitle').value = settings.hero_subtitle || '';
-    document.getElementById('setPriceBasic').value = settings.price_basic || '';
-    document.getElementById('setPriceStandard').value = settings.price_standard || '';
-    document.getElementById('setPricePremium').value = settings.price_premium || '';
     document.getElementById('setTerms').value = settings.terms_text || '';
-    renderFaqEditor(window.SITE_HELPERS.parseFaq(settings.faq_json));
+    renderFaqEditor(H.parseFaq(settings.faq_json));
+  }
+
+  async function handlePricingSubmit(e) {
+    e.preventDefault();
+    const btn = document.getElementById('savePricingBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+
+    const rows = [
+      { key: 'price_basic', value: String(Math.max(0, parseInt(document.getElementById('setPriceBasic').value, 10) || 0)) },
+      { key: 'price_standard', value: String(Math.max(0, parseInt(document.getElementById('setPriceStandard').value, 10) || 0)) },
+      { key: 'price_premium', value: String(Math.max(0, parseInt(document.getElementById('setPricePremium').value, 10) || 0)) },
+      { key: 'popular_tier', value: document.getElementById('setPopularTier').value },
+      { key: 'features_basic', value: document.getElementById('setFeaturesBasic').value.trim() },
+      { key: 'features_standard', value: document.getElementById('setFeaturesStandard').value.trim() },
+      { key: 'features_premium', value: document.getElementById('setFeaturesPremium').value.trim() }
+    ];
+
+    try {
+      const { error } = await sb().from('site_settings').upsert(rows, { onConflict: 'key' });
+      if (error) throw new Error(error.message);
+      window.SITE_HELPERS.clearSettingsCache();
+      currentSettings = await window.SITE_HELPERS.loadSettings(true);
+      renderTemplatesTable();
+      showAlert('Prices updated', 'success');
+    } catch (err) {
+      showAlert(`Failed to update prices: ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save Prices';
+    }
   }
 
   async function handleSettingsSubmit(e) {
@@ -457,9 +582,6 @@
       { key: 'instagram_handle', value: document.getElementById('setInstagram').value.trim() },
       { key: 'hero_title', value: document.getElementById('setHeroTitle').value.trim() },
       { key: 'hero_subtitle', value: document.getElementById('setHeroSubtitle').value.trim() },
-      { key: 'price_basic', value: document.getElementById('setPriceBasic').value.trim() },
-      { key: 'price_standard', value: document.getElementById('setPriceStandard').value.trim() },
-      { key: 'price_premium', value: document.getElementById('setPricePremium').value.trim() },
       { key: 'faq_json', value: JSON.stringify(faqs) },
       { key: 'terms_text', value: document.getElementById('setTerms').value.trim() }
     ];
@@ -473,7 +595,7 @@
       showAlert(`Failed to save settings: ${err.message}`, 'error');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Save Settings';
+      btn.textContent = 'Save Site Settings';
     }
   }
 
@@ -527,6 +649,163 @@
     });
   }
 
+  async function loadReviews() {
+    const { data, error } = await sb()
+      .from('reviews')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      showAlert(`Failed to load reviews: ${error.message}`, 'error');
+      return;
+    }
+
+    reviewsCache = data || [];
+    const pendingCount = reviewsCache.filter((r) => !r.visible).length;
+    const badge = document.getElementById('pendingReviewsBadge');
+    if (badge) {
+      badge.textContent = String(pendingCount);
+      badge.style.display = pendingCount > 0 ? 'inline-block' : 'none';
+    }
+    renderReviewsTable();
+  }
+
+  function renderReviewsTable() {
+    const tbody = document.getElementById('reviewsTbody');
+    const filter = document.getElementById('reviewsFilter').value;
+    tbody.textContent = '';
+
+    const list = reviewsCache.filter((r) => {
+      if (filter === 'pending') return !r.visible;
+      if (filter === 'approved') return Boolean(r.visible);
+      return true;
+    });
+
+    if (list.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.textContent = filter === 'pending' ? 'No pending reviews.' : 'No reviews found.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    list.forEach((rev) => {
+      const tr = document.createElement('tr');
+
+      const tdName = document.createElement('td');
+      tdName.textContent = rev.name;
+
+      const tdRating = document.createElement('td');
+      tdRating.textContent = `${'★'.repeat(rev.rating)}${'☆'.repeat(5 - rev.rating)}`;
+      tdRating.style.color = 'var(--gold)';
+
+      const tdComment = document.createElement('td');
+      tdComment.textContent = rev.comment;
+      tdComment.style.maxWidth = '300px';
+
+      const tdTpl = document.createElement('td');
+      tdTpl.textContent = rev.template_slug || '—';
+
+      const tdStatus = document.createElement('td');
+      const pill = document.createElement('span');
+      pill.className = `toggle-pill ${rev.visible ? 'on' : 'off'}`;
+      pill.textContent = rev.visible ? 'Approved' : 'Pending';
+      tdStatus.appendChild(pill);
+
+      const tdActions = document.createElement('td');
+      const wrap = document.createElement('div');
+      wrap.className = 'row-actions';
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'btn btn-secondary btn-sm';
+      toggleBtn.textContent = rev.visible ? 'Hide' : 'Approve';
+      toggleBtn.addEventListener('click', () => toggleReviewVisibility(rev));
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'btn btn-secondary btn-sm';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => openReviewEditModal(rev));
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn btn-danger btn-sm';
+      delBtn.textContent = 'Delete';
+      delBtn.addEventListener('click', () => deleteReview(rev));
+
+      wrap.append(toggleBtn, editBtn, delBtn);
+      tdActions.appendChild(wrap);
+      tr.append(tdName, tdRating, tdComment, tdTpl, tdStatus, tdActions);
+      tbody.appendChild(tr);
+    });
+  }
+
+  async function toggleReviewVisibility(rev) {
+    const { error } = await sb()
+      .from('reviews')
+      .update({ visible: !rev.visible })
+      .eq('id', rev.id);
+    if (error) {
+      showAlert(`Failed to update review: ${error.message}`, 'error');
+      return;
+    }
+    showAlert(rev.visible ? 'Review hidden.' : 'Review approved!', 'success');
+    await loadReviews();
+  }
+
+  async function deleteReview(rev) {
+    if (!window.confirm(`Delete review by "${rev.name}"? This cannot be undone.`)) return;
+    const { error } = await sb().from('reviews').delete().eq('id', rev.id);
+    if (error) {
+      showAlert(`Delete failed: ${error.message}`, 'error');
+      return;
+    }
+    showAlert('Review deleted.', 'success');
+    await loadReviews();
+  }
+
+  function openReviewEditModal(rev) {
+    document.getElementById('editRevId').value = rev.id;
+    document.getElementById('editRevName').value = rev.name;
+    document.getElementById('editRevRating').value = rev.rating;
+    document.getElementById('editRevComment').value = rev.comment;
+    document.getElementById('reviewEditModal').classList.add('open');
+  }
+
+  function closeReviewEditModal() {
+    document.getElementById('reviewEditModal').classList.remove('open');
+  }
+
+  async function handleReviewEditSubmit(e) {
+    e.preventDefault();
+    const id = document.getElementById('editRevId').value;
+    const btn = document.getElementById('saveReviewEditBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving...';
+    try {
+      const { error } = await sb()
+        .from('reviews')
+        .update({
+          name: document.getElementById('editRevName').value.trim(),
+          rating: Math.max(1, Math.min(5, parseInt(document.getElementById('editRevRating').value, 10) || 5)),
+          comment: document.getElementById('editRevComment').value.trim()
+        })
+        .eq('id', id);
+      if (error) throw new Error(error.message);
+      closeReviewEditModal();
+      showAlert('Review updated.', 'success');
+      await loadReviews();
+    } catch (err) {
+      showAlert(`Failed to update review: ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Save Review';
+    }
+  }
+
   function setupTabs() {
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -554,18 +833,52 @@
 
     document.getElementById('addTemplateBtn').addEventListener('click', () => openTemplateModal(null));
     document.getElementById('closeModalBtn').addEventListener('click', closeTemplateModal);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeTemplateModal);
+
+    // Only slugify the Slug field; never overwrite Name, Tagline, or Tags
+    const nameInput = document.getElementById('tplFormName');
+    const slugInput = document.getElementById('tplFormSlug');
+    const slugErrorEl = document.getElementById('slugError');
+
+    nameInput.addEventListener('input', () => {
+      if (!slugManuallyEdited && !document.getElementById('tplId').value) {
+        slugInput.value = toSlug(nameInput.value).replace(/-+$/, '').slice(0, 40);
+        slugErrorEl.textContent = '';
+      }
+    });
+
+    slugInput.addEventListener('input', () => {
+      slugManuallyEdited = slugInput.value.trim().length > 0;
+      const sanitized = toSlug(slugInput.value);
+      if (slugInput.value !== sanitized) {
+        slugInput.value = sanitized;
+      }
+      slugErrorEl.textContent = validateSlug(sanitized);
+    });
+
     document.getElementById('templateForm').addEventListener('submit', handleTemplateSubmit);
     document.getElementById('saveOrderBtn').addEventListener('click', saveSortOrder);
     document.getElementById('testDemoBtn').addEventListener('click', () => {
-      openSampleDemo(document.getElementById('tplFormDemoUrl').value.trim());
+      openSampleDemo(
+        document.getElementById('tplFormDemoUrl').value.trim(),
+        document.getElementById('demoUrlStatus')
+      );
     });
 
     document.getElementById('addFaqBtn').addEventListener('click', () => addFaqRow('', ''));
+    document.getElementById('pricingForm').addEventListener('submit', handlePricingSubmit);
     document.getElementById('settingsForm').addEventListener('submit', handleSettingsSubmit);
     document.getElementById('statsRange').addEventListener('change', loadStats);
     document.getElementById('refreshStatsBtn').addEventListener('click', loadStats);
 
-    await Promise.all([loadTemplates(), loadSettingsForm(), loadStats()]);
+    document.getElementById('reviewsFilter').addEventListener('change', renderReviewsTable);
+    document.getElementById('refreshReviewsBtn').addEventListener('click', loadReviews);
+    document.getElementById('closeReviewEditBtn').addEventListener('click', closeReviewEditModal);
+    document.getElementById('cancelReviewEditBtn').addEventListener('click', closeReviewEditModal);
+    document.getElementById('reviewEditForm').addEventListener('submit', handleReviewEditSubmit);
+
+    await loadSettingsForm();
+    await Promise.all([loadTemplates(), loadReviews(), loadStats()]);
   }
 
   async function init() {

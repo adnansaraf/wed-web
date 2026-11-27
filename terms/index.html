@@ -3,8 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6B1F2E">
   <title>Terms &amp; Refund Policy — Atelier Sage</title>
   <meta name="description" content="Service terms, delivery timeline, edit rounds, hosting duration, and guest data deletion policy.">
+  <meta property="og:title" content="Terms &amp; Refund Policy — Atelier Sage">
+  <meta property="og:description" content="Clear policies for advance payment, revisions, 48-hour delivery, hosting, and guest privacy.">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"></noscript>
   <link rel="stylesheet" href="/css/styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script defer src="/config/site.config.js"></script>
@@ -13,8 +21,13 @@
   <script defer src="/js/terms.js"></script>
 </head>
 <body>
+  <div class="ambient-orbs" aria-hidden="true">
+    <div class="orb orb-burgundy"></div>
+    <div class="orb orb-gold"></div>
+  </div>
+
   <header class="site-header">
-    <div class="container header-inner">
+    <div class="header-pill glass">
       <a href="/" class="brand">
         <span class="brand-mark" aria-hidden="true">A</span>
         <span>Atelier Sage</span>
@@ -36,7 +49,7 @@
         <p class="lead">Clear expectations for advance payment, revisions, delivery, hosting, and guest privacy.</p>
       </div>
 
-      <article class="terms-content" id="termsContainer">
+      <article class="terms-content glass" id="termsContainer">
         <p>Loading policy...</p>
       </article>
     </div>

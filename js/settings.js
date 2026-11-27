@@ -1,9 +1,27 @@
 /**
- * Site settings loader with short TTL cache + shared utilities (sanitization, links, fallback data).
+ * Site settings loader with short TTL cache + INR formatting + shared utilities.
  */
 (function () {
-  const CACHE_KEY = 'atelier_sage_settings_v1';
+  const CACHE_KEY = 'atelier_sage_settings_v2';
   const TTL_MS = (window.SITE_CONFIG && window.SITE_CONFIG.SETTINGS_CACHE_TTL_MS) || 60000;
+
+  const inrFormatter = new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0
+  });
+
+  function parseRupees(val, fallback = 6000) {
+    if (typeof val === 'number' && Number.isFinite(val) && val >= 0) return Math.round(val);
+    const digits = String(val ?? '').replace(/[^\d]/g, '');
+    if (!digits) return fallback;
+    const n = parseInt(digits, 10);
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
+  }
+
+  function formatINR(val, fallback = 6000) {
+    return inrFormatter.format(parseRupees(val, fallback));
+  }
 
   const DEFAULT_FAQ = [
     {
@@ -16,11 +34,11 @@
     },
     {
       q: 'What languages do you support?',
-      a: 'We support English, Spanish, Indonesian, French, and bilingual invitations. Filter the gallery by language to see ready options.'
+      a: 'We support English, Hindi, Urdu, Arabic, Spanish, French, and bilingual invitations. Filter the gallery by language to see ready options.'
     },
     {
       q: 'How long does the website stay online?',
-      a: 'Every package includes hosting for at least 6 to 12 months (depending on tier), and guest wishes data is deleted 30 days after your event.'
+      a: 'Every package includes hosting for 6 to 12 months (depending on tier), and guest wishes data is deleted 30 days after your event.'
     }
   ];
 
@@ -36,12 +54,34 @@
   const DEFAULT_SETTINGS = {
     hero_title: 'Beautiful wedding invitation websites, ready in 48 hours',
     hero_subtitle:
-      'Elegant, mobile-first digital invitations crafted for modern couples. Preview any design with your own names before ordering.',
-    whatsapp_number: '15550192834',
+      'Minimal, mobile-first digital invitations crafted for modern couples. Preview any design with your own names before ordering.',
+    whatsapp_number: '919876543210',
     instagram_handle: 'ateliersage.invites',
-    price_basic: '$49',
-    price_standard: '$89',
-    price_premium: '$149',
+    price_basic: '3000',
+    price_standard: '6000',
+    price_premium: '10000',
+    popular_tier: 'standard',
+    features_basic: [
+      '1-page mobile-first invitation',
+      'Couple names, date, time & map link',
+      '1 language included',
+      '1 round of revisions',
+      '6 months hosting'
+    ].join('\n'),
+    features_standard: [
+      'Full story, schedule & photo gallery',
+      'RSVP & guest wishes section',
+      'Up to 2 languages',
+      '2 rounds of revisions',
+      '6 months hosting + 48h delivery'
+    ].join('\n'),
+    features_premium: [
+      'Custom color & font pairing',
+      'Multi-event weekend itinerary & FAQ',
+      'RSVP, guest wishes & gift registry',
+      '3 rounds of revisions',
+      '12 months hosting + priority support'
+    ].join('\n'),
     faq_json: JSON.stringify(DEFAULT_FAQ),
     terms_text: DEFAULT_TERMS
   };
@@ -53,8 +93,9 @@
       name: 'Botanical Sage',
       tagline: 'Soft watercolor leaves, serif headlines & calm linen tones.',
       tags: ['floral', 'minimalist', 'garden'],
-      languages: ['en', 'es'],
+      languages: ['en', 'hi'],
       price_tier: 'standard',
+      price_inr: null,
       demo_url: 'https://demo.ateliersage.example/botanical-sage',
       thumbnail_url: '/assets/thumb-botanical.svg',
       sort_order: 1,
@@ -68,6 +109,7 @@
       tags: ['classic', 'editorial', 'minimalist'],
       languages: ['en', 'fr'],
       price_tier: 'premium',
+      price_inr: null,
       demo_url: 'https://demo.ateliersage.example/ivory-atelier',
       thumbnail_url: '/assets/thumb-ivory.svg',
       sort_order: 2,
@@ -79,8 +121,9 @@
       name: 'Olive Grove',
       tagline: 'Warm Mediterranean charm built for destination weekends.',
       tags: ['destination', 'rustic', 'floral'],
-      languages: ['en', 'id', 'es'],
+      languages: ['en', 'es'],
       price_tier: 'basic',
+      price_inr: null,
       demo_url: 'https://demo.ateliersage.example/olive-grove',
       thumbnail_url: '/assets/thumb-olive.svg',
       sort_order: 3,
@@ -119,6 +162,28 @@
     return DEFAULT_FAQ;
   }
 
+  function getTierAmount(tier, settings) {
+    const s = settings || DEFAULT_SETTINGS;
+    if (tier === 'basic') return parseRupees(s.price_basic, 3000);
+    if (tier === 'premium') return parseRupees(s.price_premium, 10000);
+    return parseRupees(s.price_standard, 6000);
+  }
+
+  function getTemplateAmount(tpl, settings) {
+    if (tpl && tpl.price_inr !== null && tpl.price_inr !== undefined && tpl.price_inr !== '') {
+      const n = parseInt(tpl.price_inr, 10);
+      if (Number.isFinite(n) && n >= 0) return n;
+    }
+    return getTierAmount(tpl ? tpl.price_tier : 'standard', settings);
+  }
+
+  function getTierFeatures(tier, settings) {
+    const s = settings || DEFAULT_SETTINGS;
+    const key = tier === 'basic' ? 'features_basic' : tier === 'premium' ? 'features_premium' : 'features_standard';
+    const raw = (s[key] || DEFAULT_SETTINGS[key] || '').trim();
+    return raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  }
+
   async function loadSettings(forceRefresh = false) {
     if (!forceRefresh) {
       try {
@@ -130,7 +195,7 @@
           }
         }
       } catch (_) {
-        // ignore storage errors
+        // ignore
       }
     }
 
@@ -153,7 +218,7 @@
       try {
         sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), data: mapped }));
       } catch (_) {
-        // ignore quota errors
+        // ignore
       }
       return mapped;
     } catch (_) {
@@ -169,16 +234,43 @@
     }
   }
 
+  function initScrollReveal() {
+    const els = document.querySelectorAll('.reveal');
+    if (!els.length) return;
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      els.forEach((el) => el.classList.add('in-view'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1 }
+    );
+    els.forEach((el) => io.observe(el));
+  }
+
   window.SITE_HELPERS = {
     DEFAULT_SETTINGS,
     DEFAULT_FAQ,
     DEFAULT_TERMS,
     SAMPLE_TEMPLATES,
+    parseRupees,
+    formatINR,
+    getTierAmount,
+    getTemplateAmount,
+    getTierFeatures,
     sanitizeText,
     formatWhatsAppUrl,
     formatInstagramUrl,
     parseFaq,
     loadSettings,
-    clearSettingsCache
+    clearSettingsCache,
+    initScrollReveal
   };
 })();

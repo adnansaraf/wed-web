@@ -130,5 +130,64 @@ create policy "admin delete thumbnails"
   to authenticated
   using (bucket_id = 'thumbnails' and public.is_admin());
 
--- 7. After creating the admin user in Supabase Auth (disable public sign-ups first):
+-- 7. Optional per-template INR price override (safe to run on existing DB)
+alter table public.templates
+  add column if not exists price_inr integer check (price_inr is null or price_inr >= 0);
+
+-- 8. Seed default INR pricing & site settings (idempotent)
+insert into public.site_settings (key, value) values
+  ('price_basic', '3000'),
+  ('price_standard', '6000'),
+  ('price_premium', '10000'),
+  ('popular_tier', 'standard'),
+  ('features_basic', E'1-page mobile-first invitation\nCouple names, date, time & map link\n1 language included\n1 round of revisions\n6 months hosting'),
+  ('features_standard', E'Full story, schedule & photo gallery\nRSVP & guest wishes section\nUp to 2 languages\n2 rounds of revisions\n6 months hosting + 48h delivery'),
+  ('features_premium', E'Custom color & font pairing\nMulti-event weekend itinerary & FAQ\nRSVP, guest wishes & gift registry\n3 rounds of revisions\n12 months hosting + priority support')
+on conflict (key) do nothing;
+
+-- 9. Ensure SQL-created tables have role grants for anon & authenticated
+grant usage on schema public to anon, authenticated;
+grant select on public.templates to anon, authenticated;
+grant insert, update, delete on public.templates to authenticated;
+grant select on public.site_settings to anon, authenticated;
+grant insert, update, delete on public.site_settings to authenticated;
+grant insert on public.template_events to anon, authenticated;
+grant select on public.template_events to authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- 10. Real Customer Reviews (approved by admin before public display)
+create table if not exists public.reviews (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 60),
+  rating int not null check (rating between 1 and 5),
+  comment text not null check (char_length(comment) between 5 and 400),
+  template_slug text,
+  visible boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.reviews enable row level security;
+
+create policy "read approved reviews"
+  on public.reviews for select
+  to anon, authenticated
+  using (visible or public.is_admin());
+
+create policy "anyone submits review"
+  on public.reviews for insert
+  to anon, authenticated
+  with check (visible = false);
+
+create policy "admin manage reviews"
+  on public.reviews for all
+  to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+revoke all on public.reviews from anon;
+grant select, insert on public.reviews to anon;
+grant select, insert, update, delete on public.reviews to authenticated;
+
+-- 11. After creating the admin user in Supabase Auth (disable public sign-ups first):
 -- insert into public.admins select id from auth.users where email = 'YOUR_EMAIL';

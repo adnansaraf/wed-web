@@ -3,8 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6B1F2E">
   <title>Atelier Sage — Custom Wedding Invitation Websites</title>
-  <meta name="description" content="Beautiful, mobile-first wedding invitation websites customized with your names and delivered in 48 hours.">
+  <meta name="description" content="Beautiful, minimal wedding invitation websites customized with your names and delivered in 48 hours.">
+  <meta property="og:title" content="Atelier Sage — Custom Wedding Invitation Websites">
+  <meta property="og:description" content="Minimal, mobile-first digital wedding invitations. Preview any design with your names and launch in 48 hours.">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&display=swap"></noscript>
   <link rel="stylesheet" href="/css/styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <script defer src="/config/site.config.js"></script>
@@ -13,16 +21,22 @@
   <script defer src="/js/public.js"></script>
 </head>
 <body>
+  <div class="ambient-orbs" aria-hidden="true">
+    <div class="orb orb-burgundy"></div>
+    <div class="orb orb-gold"></div>
+  </div>
+
   <header class="site-header">
-    <div class="container header-inner">
+    <div class="header-pill glass">
       <a href="/" class="brand">
         <span class="brand-mark" aria-hidden="true">A</span>
         <span>Atelier Sage</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
-        <a href="#how-it-works">How it works</a>
+        <a href="#how-it-works">Process</a>
         <a href="#templates">Templates</a>
         <a href="#pricing">Pricing</a>
+        <a href="#reviews">Reviews</a>
         <a href="#faq">FAQ</a>
         <a href="#templates" class="btn btn-primary btn-sm">Browse Designs</a>
       </nav>
@@ -30,59 +44,73 @@
         Menu
       </button>
     </div>
-    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
-      <a href="#how-it-works">How it works</a>
+    <nav class="mobile-nav glass" id="mobileNav" aria-label="Mobile navigation">
+      <a href="#how-it-works">Process</a>
       <a href="#templates">Templates</a>
       <a href="#pricing">Pricing</a>
+      <a href="#reviews">Reviews</a>
       <a href="#faq">FAQ</a>
     </nav>
   </header>
 
   <main>
     <section class="hero">
-      <div class="container hero-inner">
-        <span class="eyebrow">Custom Digital Invitations</span>
-        <h1 id="heroTitle">Beautiful wedding invitation websites, ready in 48 hours</h1>
-        <p class="lead" id="heroSubtitle">
-          Elegant, mobile-first digital invitations crafted for modern couples. Preview any design with your own names before ordering.
-        </p>
-        <div class="hero-actions">
-          <a href="#templates" class="btn btn-primary">Explore Templates</a>
-          <a href="#pricing" class="btn btn-secondary">View Packages</a>
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <span class="eyebrow">Digital Wedding Invitations</span>
+          <h1 id="heroTitle">Beautiful wedding invitation websites, ready in 48 hours</h1>
+          <p class="lead" id="heroSubtitle">
+            Minimal, mobile-first digital invitations crafted for modern couples. Preview any design with your own names before ordering.
+          </p>
+          <div class="hero-actions">
+            <a href="#templates" class="btn btn-primary">Explore Templates</a>
+            <a href="#pricing" class="btn btn-secondary">View Pricing</a>
+          </div>
         </div>
-        <div class="hero-trust" aria-label="Highlights">
-          <span>Mobile-first design</span>
-          <span>Live name preview</span>
-          <span>48-hour delivery</span>
-          <span>Multi-language support</span>
+
+        <div class="hero-device-wrap reveal">
+          <div class="hero-device-card glass">
+            <div class="hero-phone" id="heroPhone">
+              <div class="hero-phone-eyebrow" id="heroCycleTier">Featured Design</div>
+              <div>
+                <img id="heroCycleThumb" class="hero-phone-thumb" src="/assets/thumb-botanical.svg" alt="Featured wedding invitation design" width="400" height="300">
+                <div class="hero-phone-names" id="heroCycleName" style="font-size: 1.45rem; margin-top: 12px;">Botanical Sage</div>
+                <p id="heroCycleTagline" style="font-size: 0.82rem; color: var(--muted); margin: 4px 0 0;"></p>
+              </div>
+              <div>
+                <a id="heroCycleLink" href="#templates" class="btn btn-primary btn-sm" style="width: 100%;">Preview Design</a>
+                <div class="hero-phone-dots" id="heroCycleDots" aria-hidden="true"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="how-it-works" class="section section-alt">
+    <section id="how-it-works" class="section">
       <div class="container">
-        <div class="section-header">
-          <span class="eyebrow">Simple Process</span>
+        <div class="section-header reveal">
+          <span class="eyebrow">Process</span>
           <h2>How it works</h2>
           <p class="lead">From choosing your favorite aesthetic to sharing your invitation link with guests.</p>
         </div>
-        <div class="steps-grid">
-          <article class="step-card">
+        <div class="grid-12">
+          <article class="step-card glass col-span-3 reveal">
             <div class="step-num" aria-hidden="true">1</div>
             <h3>Choose a design</h3>
             <p>Browse our curated collection and filter by style, language, or package tier.</p>
           </article>
-          <article class="step-card">
+          <article class="step-card glass col-span-3 reveal">
             <div class="step-num" aria-hidden="true">2</div>
             <h3>Try with your names</h3>
             <p>Open any template to preview your names, wedding date, time, and venue live.</p>
           </article>
-          <article class="step-card">
+          <article class="step-card glass col-span-3 reveal">
             <div class="step-num" aria-hidden="true">3</div>
             <h3>Send your details</h3>
             <p>Order directly on WhatsApp or Instagram and share your photos and schedule.</p>
           </article>
-          <article class="step-card">
+          <article class="step-card glass col-span-3 reveal">
             <div class="step-num" aria-hidden="true">4</div>
             <h3>Launch in 48 hours</h3>
             <p>We customize, host, and polish your invitation link ready to send to guests.</p>
@@ -93,13 +121,13 @@
 
     <section id="templates" class="section">
       <div class="container">
-        <div class="section-header">
-          <span class="eyebrow">Template Gallery</span>
+        <div class="section-header reveal">
+          <span class="eyebrow">Templates</span>
           <h2>Find your invitation style</h2>
           <p class="lead">Every template is responsive, fast-loading, and tailored to your celebration.</p>
         </div>
 
-        <div class="filter-bar" role="region" aria-label="Filter templates">
+        <div class="filter-bar glass reveal" role="region" aria-label="Filter templates">
           <div class="filter-group">
             <label for="filterTag">Style tag</label>
             <select id="filterTag">
@@ -126,67 +154,53 @@
           </div>
         </div>
 
-        <div id="galleryGrid" class="gallery-grid" aria-live="polite">
-          <div class="empty-state">Loading templates...</div>
+        <div id="galleryGrid" class="grid-12" aria-live="polite">
+          <div class="empty-state glass col-span-12">Loading templates...</div>
         </div>
       </div>
     </section>
 
-    <section id="pricing" class="section section-alt">
+    <section id="pricing" class="section">
       <div class="container">
-        <div class="section-header">
-          <span class="eyebrow">Transparent Packages</span>
-          <h2>Pricing</h2>
+        <div class="section-header reveal">
+          <span class="eyebrow">Pricing</span>
+          <h2>Simple, transparent packages</h2>
           <p class="lead">One-time payment per wedding. Hosted and maintained for you.</p>
         </div>
 
-        <div class="pricing-grid">
-          <article class="pricing-card">
-            <h3>Basic</h3>
-            <div class="price-amount" id="priceBasic">$49</div>
-            <ul class="pricing-list">
-              <li>1-page mobile-first invitation</li>
-              <li>Couple names, date, time &amp; map link</li>
-              <li>1 language included</li>
-              <li>1 round of revisions</li>
-              <li>6 months hosting</li>
-            </ul>
-            <a href="#templates" class="btn btn-secondary">Choose Basic Design</a>
-          </article>
+        <div class="grid-12" id="pricingGrid"></div>
+      </div>
+    </section>
 
-          <article class="pricing-card featured">
-            <h3>Standard</h3>
-            <div class="price-amount" id="priceStandard">$89</div>
-            <ul class="pricing-list">
-              <li>Full story, schedule &amp; photo gallery</li>
-              <li>RSVP &amp; guest wishes section</li>
-              <li>Up to 2 languages</li>
-              <li>2 rounds of revisions</li>
-              <li>6 months hosting + 48h delivery</li>
-            </ul>
-            <a href="#templates" class="btn btn-primary">Choose Standard Design</a>
-          </article>
-
-          <article class="pricing-card">
-            <h3>Premium</h3>
-            <div class="price-amount" id="pricePremium">$149</div>
-            <ul class="pricing-list">
-              <li>Custom color &amp; font pairing</li>
-              <li>Multi-event weekend itinerary &amp; FAQ</li>
-              <li>RSVP, guest wishes &amp; gift registry</li>
-              <li>3 rounds of revisions</li>
-              <li>12 months hosting + priority support</li>
-            </ul>
-            <a href="#templates" class="btn btn-secondary">Choose Premium Design</a>
-          </article>
+    <section id="reviews" class="section">
+      <div class="container">
+        <div class="section-header-row reveal">
+          <div class="section-header">
+            <span class="eyebrow">Reviews</span>
+            <h2>Loved by couples</h2>
+            <p class="lead">Verified feedback from couples who celebrated with our invitations.</p>
+          </div>
+          <button type="button" id="openReviewModalBtn" class="btn btn-primary">Write a review</button>
         </div>
+
+        <div class="reviews-summary glass reveal" id="reviewsSummary">
+          <div class="reviews-avg-wrap">
+            <div class="reviews-avg-num" id="reviewsAvgNum">—</div>
+            <div>
+              <div class="stars-row" id="reviewsAvgStars" aria-hidden="true">☆☆☆☆☆</div>
+              <div id="reviewsCountText" style="font-size: 0.9rem; color: var(--muted);">Loading reviews...</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="reviewsGrid" class="grid-12" aria-live="polite"></div>
       </div>
     </section>
 
     <section id="faq" class="section">
       <div class="container">
-        <div class="section-header">
-          <span class="eyebrow">Questions</span>
+        <div class="section-header reveal">
+          <span class="eyebrow">FAQ</span>
           <h2>Frequently asked questions</h2>
           <p class="lead">Everything you need to know before ordering your wedding website.</p>
         </div>
@@ -208,10 +222,65 @@
       </div>
       <div class="footer-links">
         <a id="footerWhatsapp" href="#" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
-        <a id="footerInstagram" href="#" class="btn btn-outline-sage btn-sm" target="_blank" rel="noopener noreferrer">Message on Instagram</a>
+        <a id="footerInstagram" href="#" class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer">Message on Instagram</a>
         <a href="/terms/" class="btn btn-secondary btn-sm">Terms &amp; Refund</a>
       </div>
     </div>
   </footer>
+
+  <!-- Write a Review Modal -->
+  <div id="reviewModal" class="public-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+    <div class="public-modal-card glass">
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px;">
+        <h2 id="reviewModalTitle" style="margin: 0; font-size: 1.5rem;">Write a review</h2>
+        <button type="button" id="closeReviewModalBtn" class="btn btn-secondary btn-sm">Close</button>
+      </div>
+
+      <form id="reviewForm" novalidate>
+        <div class="honeypot-field" aria-hidden="true">
+          <label for="revWebsite">Website</label>
+          <input id="revWebsite" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="field" style="margin-bottom: 14px;">
+          <label id="starLabel">Rating</label>
+          <div class="star-picker" role="radiogroup" aria-labelledby="starLabel" id="starPicker">
+            <button type="button" class="star-btn active" role="radio" aria-checked="false" aria-label="1 star" data-val="1">★</button>
+            <button type="button" class="star-btn active" role="radio" aria-checked="false" aria-label="2 stars" data-val="2">★</button>
+            <button type="button" class="star-btn active" role="radio" aria-checked="false" aria-label="3 stars" data-val="3">★</button>
+            <button type="button" class="star-btn active" role="radio" aria-checked="false" aria-label="4 stars" data-val="4">★</button>
+            <button type="button" class="star-btn active" role="radio" aria-checked="true" aria-label="5 stars" data-val="5">★</button>
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="revName">Your name(s)</label>
+          <input id="revName" type="text" required maxlength="60" placeholder="e.g. Aysha &amp; Imran">
+        </div>
+
+        <div class="field" style="margin-bottom: 12px;">
+          <label for="revTemplate">Template used (optional)</label>
+          <select id="revTemplate">
+            <option value="">Select a template (optional)</option>
+          </select>
+        </div>
+
+        <div class="field" style="margin-bottom: 6px;">
+          <label for="revComment">Your review</label>
+          <textarea id="revComment" rows="4" required maxlength="400" placeholder="Share how your guests liked your invitation..."></textarea>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-bottom: 14px;">
+          <span>Minimum 5 characters</span>
+          <span id="revCounter">0 / 400</span>
+        </div>
+
+        <div id="revStatus" class="status-msg" aria-live="polite"></div>
+
+        <button type="submit" id="revSubmitBtn" class="btn btn-primary" style="width: 100%; margin-top: 8px;">
+          Submit Review
+        </button>
+      </form>
+    </div>
+  </div>
 </body>
 </html>
