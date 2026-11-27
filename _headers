@@ -1,8 +1,12 @@
-/admin/*
-  X-Robots-Tag: noindex, nofollow
-  Cache-Control: no-store
-
 /*
+  Cache-Control: no-cache, must-revalidate
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: frame-src https:;
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

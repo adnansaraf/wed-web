@@ -13,12 +13,23 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
-  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;background:#f6f8fa;color:#231320;font-family:system-ui,-apple-system,sans-serif}
+    .site-header{position:sticky;top:0;z-index:50;height:64px;background:rgba(255,255,255,.85);border-bottom:1px solid rgba(58,15,52,.1)}
+    .container{max-width:1120px;margin:0 auto;padding:0 20px}
+    .header-inner{height:100%;display:flex;align-items:center;justify-content:space-between}
+    .hero-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;align-items:center}
+    .hero-copy,.hero-device-wrap{grid-column:span 12}
+    @media(min-width:1024px){.hero-copy{grid-column:span 7}.hero-device-wrap{grid-column:span 5}}
+    .iphone-17-pro{position:relative;width:clamp(240px,72vw,310px);aspect-ratio:402/874;margin:0 auto}
+  </style>
+  <link rel="stylesheet" href="/css/styles.css?v=2026-11-28-1">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
-  <script defer src="/config/site.config.js"></script>
-  <script defer src="/js/supabase-client.js"></script>
-  <script defer src="/js/settings.js"></script>
-  <script defer src="/js/public.js"></script>
+  <script defer src="/config/site.config.js?v=2026-11-28-1"></script>
+  <script defer src="/js/supabase-client.js?v=2026-11-28-1"></script>
+  <script defer src="/js/settings.js?v=2026-11-28-1"></script>
+  <script defer src="/js/public.js?v=2026-11-28-1"></script>
 </head>
 <body>
   <!-- 1) Sticky Glass Nav -->
@@ -101,7 +112,6 @@
                     <div class="skeleton-shimmer" id="heroSkeleton"></div>
                     <div class="preview-fallback" id="heroFallback">
                       <img id="heroFallbackImg" src="/assets/thumb-botanical.svg" alt="Template preview">
-                      <a id="heroFallbackBtn" href="#" class="btn btn-primary btn-sm preview-fallback-btn" target="_blank" rel="noopener noreferrer">Open live demo</a>
                     </div>
                     <iframe id="heroPrimaryIframe" class="scaled-iframe" title="Live featured template preview" loading="eager" tabindex="-1"></iframe>
                   </div>
@@ -110,6 +120,10 @@
                 </div>
               </div>
             </div>
+            </div>
+            <div style="margin-top: 14px; text-align: center;">
+              <div id="heroCycleName" style="font-family: var(--font-serif); font-size: 20px; font-weight: 600; color: var(--aubergine);"></div>
+              <a id="heroOpenDemoLink" href="#" class="small-text" style="display: inline-block; margin-top: 2px;" target="_blank" rel="noopener noreferrer">Open live demo</a>
             </div>
             <div class="hero-phone-dots" id="heroCycleDots" role="tablist" aria-label="Featured templates"></div>
           </div>
@@ -243,6 +257,7 @@
         </a>
         <p class="small-text" style="margin: 8px 0 0; opacity: 0.85;">
           © <span id="footerYear">2026</span> <span class="js-brand-name">Nikwebs</span>. All rights reserved.
+          <span id="buildVersion" style="margin-left: 8px; opacity: 0.65;">v2026-11-28-1</span>
         </p>
       </div>
       <div class="footer-links">

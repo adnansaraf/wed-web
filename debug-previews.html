@@ -5,11 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>Debug Previews — Nikwebs</title>
-  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;background:#f6f8fa;color:#231320;font-family:system-ui,-apple-system,sans-serif}
+    .site-header{position:sticky;top:0;z-index:50;height:64px;background:rgba(255,255,255,.85);border-bottom:1px solid rgba(58,15,52,.1)}
+    .container{max-width:1120px;margin:0 auto;padding:0 20px}
+    .header-inner{height:100%;display:flex;align-items:center;justify-content:space-between}
+  </style>
+  <link rel="stylesheet" href="/css/styles.css?v=2026-11-28-1">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
-  <script defer src="/config/site.config.js"></script>
-  <script defer src="/js/supabase-client.js"></script>
-  <script defer src="/js/settings.js"></script>
+  <script defer src="/config/site.config.js?v=2026-11-28-1"></script>
+  <script defer src="/js/supabase-client.js?v=2026-11-28-1"></script>
+  <script defer src="/js/settings.js?v=2026-11-28-1"></script>
 </head>
 <body>
   <header class="site-header">
@@ -27,7 +34,7 @@
       <div class="section-header">
         <span class="eyebrow">Diagnostics</span>
         <h1>Template Preview Diagnostics</h1>
-        <p class="lead">Tests every active template demo_url for reachability and iframe embedding.</p>
+        <p class="lead">Inspects demo_url, HTTP status, X-Frame-Options, CSP frame-ancestors, and live iframe rendering.</p>
       </div>
       <div id="debugGrid" class="grid-12">
         <div class="empty-state glass col-span-12">Loading active templates...</div>
@@ -42,7 +49,7 @@
       let templates = window.SITE_HELPERS.SAMPLE_TEMPLATES;
       if (sb) {
         try {
-          const { data } = await sb.from('templates').select('slug,name,demo_url,active').eq('active', true).order('sort_order', { ascending: true });
+          const { data } = await sb.from('templates').select('*').eq('active', true).order('sort_order', { ascending: true });
           if (Array.isArray(data) && data.length) templates = data;
         } catch (_) {}
       }
@@ -59,11 +66,16 @@
         const pUrl = document.createElement('p');
         pUrl.className = 'small-text';
         pUrl.style.wordBreak = 'break-all';
-        pUrl.textContent = tpl.demo_url;
+        pUrl.textContent = `demo_url: ${tpl.demo_url}`;
 
         const status = document.createElement('p');
         status.className = 'small-text';
-        status.textContent = 'Checking reachability...';
+        status.textContent = 'HTTP Status: Checking...';
+
+        const headersBox = document.createElement('p');
+        headersBox.className = 'small-text';
+        headersBox.style.whiteSpace = 'pre-line';
+        headersBox.textContent = 'X-Frame-Options: checking...\nCSP frame-ancestors: checking...';
 
         const frame = document.createElement('iframe');
         frame.style.width = '100%';
@@ -75,11 +87,26 @@
         url.searchParams.set('preview', '1');
         frame.src = url.toString();
 
-        fetch(url.toString(), { mode: 'no-cors' })
-          .then(() => { status.textContent = 'Fetch (no-cors): Reachable (opaque response)'; })
-          .catch((err) => { status.textContent = `Fetch error: ${err.message}`; });
+        fetch(url.toString(), { mode: 'cors' })
+          .then((res) => {
+            status.textContent = `HTTP Status: ${res.status} ${res.statusText}`;
+            const xfo = res.headers.get('x-frame-options') || 'none (or not exposed by CORS)';
+            const csp = res.headers.get('content-security-policy') || 'none (or not exposed by CORS)';
+            headersBox.textContent = `X-Frame-Options: ${xfo}\nCSP: ${csp}`;
+          })
+          .catch(() => {
+            fetch(url.toString(), { mode: 'no-cors' })
+              .then(() => {
+                status.textContent = 'HTTP Status: Reachable (opaque no-cors response)';
+                headersBox.textContent = 'X-Frame-Options / CSP: hidden by browser CORS';
+              })
+              .catch((err) => {
+                status.textContent = `HTTP Status: Failed (${err.message})`;
+                headersBox.textContent = 'X-Frame-Options / CSP: unreachable';
+              });
+          });
 
-        card.append(h, pUrl, status, frame);
+        card.append(h, pUrl, status, headersBox, frame);
         grid.appendChild(card);
       }
     });

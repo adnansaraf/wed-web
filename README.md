@@ -21,6 +21,7 @@ A fast, mobile-first showcase website for selling custom wedding invitation webs
      ```
 2. **Configure**:
    - Edit [`config/site.config.js`](config/site.config.js) with your `SUPABASE_URL` and publishable `SUPABASE_ANON_KEY`.
+   - `BUILD_VERSION` in [`config/site.config.js`](config/site.config.js) is the single source of truth for the footer version label; bump it alongside the `?v=` query string on CSS/JS links when releasing updates.
 ### Deploy & Hosting Notes
 - **Vercel Hobby vs Commercial Hosting**: Vercel Hobby is for non-commercial use only. Move to **Netlify**, **Cloudflare Pages**, or a **Vercel Pro** plan before taking paid orders at scale; your custom domain can be connected later.
 - A [`vercel.json`](vercel.json) is included for clean URLs, asset caching, and security headers (without `X-Frame-Options` on demo pages).

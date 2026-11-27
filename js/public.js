@@ -19,19 +19,25 @@
   }
 
   function observeScale(wrap, iframe) {
-    if (!wrap || !iframe) return;
+    if (!wrap || !iframe) return 0;
     const apply = () => {
-      const w = wrap.clientWidth;
+      const phone = wrap.closest('.iphone-17-pro');
+      const w = wrap.clientWidth || (phone ? Math.max(0, phone.clientWidth - 24) : 0);
       if (w > 0) {
         iframe.style.setProperty('--s', String(w / 402));
       }
+      return w;
     };
-    apply();
+    const initialW = apply();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(apply).catch(() => {});
+    }
     if ('ResizeObserver' in window) {
       new ResizeObserver(apply).observe(wrap);
     } else {
       window.addEventListener('resize', apply, { passive: true });
     }
+    return initialW;
   }
 
   function buildPreviewUrl(tpl) {
@@ -45,9 +51,12 @@
     }
   }
 
-  function loadIframeWithFallback(iframe, url, skeletonEl, fallbackWrap, fallbackImg, fallbackBtn, thumbUrl) {
+  function loadIframeWithFallback(iframe, url, skeletonEl, fallbackWrap, fallbackImg, fallbackBtn, thumbUrl, tplName = '') {
     fallbackImg.src = thumbUrl || '/assets/thumb-botanical.svg';
-    if (!url) {
+    const currentScale = parseFloat(iframe.style.getPropertyValue('--s') || '0');
+    if (!url || currentScale <= 0) {
+      if (!url) console.warn(`[Nikwebs preview] Missing/placeholder demo_url for "${tplName}":`, url);
+      else console.warn(`[Nikwebs preview] Scale is 0 for "${tplName}"`);
       if (skeletonEl) skeletonEl.style.display = 'none';
       fallbackWrap.classList.add('visible');
       if (fallbackBtn) fallbackBtn.style.display = 'none';
@@ -67,11 +76,11 @@
     const timeout = setTimeout(() => {
       if (!settled) {
         settled = true;
-        console.warn('[Nikwebs preview] Timeout loading iframe:', url);
+        console.warn(`[Nikwebs preview] 6s timeout loading "${tplName}":`, url);
         if (skeletonEl) skeletonEl.style.display = 'none';
         fallbackWrap.classList.add('visible');
       }
-    }, 8000);
+    }, 6000);
 
     iframe.onload = () => {
       if (settled) return;
@@ -86,7 +95,7 @@
       if (settled) return;
       settled = true;
       clearTimeout(timeout);
-      console.warn('[Nikwebs preview] Failed loading iframe:', url);
+      console.warn(`[Nikwebs preview] Error loading "${tplName}":`, url);
       if (skeletonEl) skeletonEl.style.display = 'none';
       fallbackWrap.classList.add('visible');
     };
@@ -146,7 +155,8 @@
     const skeleton = document.getElementById('heroSkeleton');
     const fallbackWrap = document.getElementById('heroFallback');
     const fallbackImg = document.getElementById('heroFallbackImg');
-    const fallbackBtn = document.getElementById('heroFallbackBtn');
+    const cycleNameEl = document.getElementById('heroCycleName');
+    const openDemoLink = document.getElementById('heroOpenDemoLink');
     const dotsEl = document.getElementById('heroCycleDots');
 
     observeScale(wrap, iframe);
@@ -161,8 +171,13 @@
         d.setAttribute('aria-selected', String(di === i));
       });
       const url = buildPreviewUrl(tpl);
+      if (cycleNameEl) cycleNameEl.textContent = tpl.name;
+      if (openDemoLink) {
+        openDemoLink.href = `/template/?slug=${encodeURIComponent(tpl.slug)}`;
+        openDemoLink.textContent = 'Open live demo';
+      }
       fallbackImg.alt = `${tpl.name} preview`;
-      loadIframeWithFallback(iframe, url, skeleton, fallbackWrap, fallbackImg, fallbackBtn, tpl.thumbnail_url);
+      loadIframeWithFallback(iframe, url, skeleton, fallbackWrap, fallbackImg, null, tpl.thumbnail_url, tpl.name);
 
       const nextUrl = buildPreviewUrl(nextTpl);
       if (secIframe && nextUrl) {
@@ -244,6 +259,10 @@
     document.getElementById('heroTitle').textContent = settings.hero_title;
     document.getElementById('heroSubtitle').textContent = settings.hero_subtitle;
     document.getElementById('footerYear').textContent = String(new Date().getFullYear());
+    const verEl = document.getElementById('buildVersion');
+    if (verEl && window.SITE_CONFIG && window.SITE_CONFIG.BUILD_VERSION) {
+      verEl.textContent = window.SITE_CONFIG.BUILD_VERSION;
+    }
 
     renderPricing();
 
