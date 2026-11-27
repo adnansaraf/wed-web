@@ -352,7 +352,7 @@
     try {
       const { data, error } = await sb
         .from('templates')
-        .select('id, slug, name, tagline, tags, languages, price_tier, price_inr, demo_url, thumbnail_url')
+        .select('*')
         .eq('slug', slug)
         .eq('active', true)
         .maybeSingle();

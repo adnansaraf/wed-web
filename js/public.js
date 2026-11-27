@@ -664,7 +664,7 @@
     try {
       const { data, error } = await sb
         .from('templates')
-        .select('id, slug, name, tagline, tags, languages, price_tier, price_inr, demo_url, thumbnail_url, sort_order, active')
+        .select('*')
         .eq('active', true)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: false });
