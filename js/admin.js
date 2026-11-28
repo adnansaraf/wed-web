@@ -343,6 +343,10 @@
     document.getElementById('tplFormDemoUrl').value = tpl ? tpl.demo_url : '';
     document.getElementById('tplFormThumbUrl').value = tpl ? tpl.thumbnail_url || '' : '';
     document.getElementById('tplFormThumbFile').value = '';
+    document.getElementById('tplFormTemplateId').value = tpl ? tpl.template_id || '' : '';
+    document.getElementById('tplFormSchemaVer').value = tpl && tpl.schema_version ? tpl.schema_version : 1;
+    document.getElementById('tplFormPackFile').value = '';
+    document.getElementById('tplPackCurrent').textContent = tpl && tpl.pack_path ? `Current pack: ${tpl.pack_path}` : '';
     document.getElementById('tplFormActive').checked = tpl ? Boolean(tpl.active) : true;
     document.getElementById('templateModal').classList.add('open');
   }
@@ -367,6 +371,21 @@
     }
     const { data } = sb().storage.from('thumbnails').getPublicUrl(filePath);
     return data.publicUrl;
+  }
+
+  async function uploadPackIfSelected(slug) {
+    const fileInput = document.getElementById('tplFormPackFile');
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return null;
+    const filePath = `${slug}-pack.zip`;
+    const { error } = await sb().storage.from('template-packs').upload(filePath, file, {
+      cacheControl: '3600',
+      upsert: true
+    });
+    if (error) {
+      throw new Error(`Template pack upload failed: ${error.message}`);
+    }
+    return filePath;
   }
 
   function parseCsv(val) {
@@ -407,6 +426,8 @@
       if (uploadedUrl) {
         thumbUrl = uploadedUrl;
       }
+      const uploadedPack = await uploadPackIfSelected(rawSlug);
+      const existingTpl = id ? templatesCache.find((t) => t.id === id) : null;
 
       const overrideRaw = document.getElementById('tplFormPriceOverride').value.trim();
       const priceInr = overrideRaw === '' ? null : parseInt(overrideRaw, 10);
@@ -422,6 +443,9 @@
         sort_order: parseInt(document.getElementById('tplFormSort').value, 10) || 0,
         demo_url: demoUrl,
         thumbnail_url: thumbUrl,
+        template_id: document.getElementById('tplFormTemplateId').value.trim() || null,
+        schema_version: parseInt(document.getElementById('tplFormSchemaVer').value, 10) || 1,
+        pack_path: uploadedPack || (existingTpl ? existingTpl.pack_path : null),
         active: document.getElementById('tplFormActive').checked,
         updated_at: new Date().toISOString()
       };
@@ -947,6 +971,9 @@
 
     await loadSettingsForm();
     await Promise.all([loadTemplates(), loadReviews(), loadStats()]);
+    if (window.ADMIN_CLIENTS && typeof window.ADMIN_CLIENTS.init === 'function') {
+      window.ADMIN_CLIENTS.init({ sb, showAlert, getTemplates: () => templatesCache });
+    }
   }
 
   async function init() {

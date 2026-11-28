@@ -19,9 +19,11 @@
   <link rel="stylesheet" href="/css/styles.css?v=2026-11-28-1">
   <link rel="stylesheet" href="/css/admin.css?v=2026-11-28-1">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script defer src="/config/site.config.js?v=2026-11-28-1"></script>
   <script defer src="/js/supabase-client.js?v=2026-11-28-1"></script>
   <script defer src="/js/settings.js?v=2026-11-28-1"></script>
+  <script defer src="/js/clients.js?v=2026-11-28-1"></script>
   <script defer src="/js/admin.js?v=2026-11-28-1"></script>
 </head>
 <body class="admin-shell">
@@ -97,6 +99,7 @@
       <div id="adminAlert" class="alert" style="display: none;" role="status" aria-live="polite"></div>
 
       <div class="admin-tabs" role="tablist">
+        <button type="button" class="tab-btn" data-tab="clients">Clients</button>
         <button type="button" class="tab-btn active" data-tab="templates">Templates</button>
         <button type="button" class="tab-btn" data-tab="settings">Pricing and Settings</button>
         <button type="button" class="tab-btn" data-tab="reviews">
@@ -104,6 +107,363 @@
         </button>
         <button type="button" class="tab-btn" data-tab="stats">Stats</button>
       </div>
+
+      <!-- Clients Tab -->
+      <section id="tab-clients" class="admin-panel">
+        <div id="clientsMissingTableAlert" class="alert alert-error" style="display: none;" role="alert">
+          Run the new SQL in Supabase
+        </div>
+
+        <!-- 1. Clients List View -->
+        <div id="clientsListView">
+          <div class="toolbar-row">
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+              <input id="clientsSearch" type="search" placeholder="Search client, template, URL..." style="min-height: 40px; min-width: 220px; padding: 6px 14px; border-radius: 999px; border: 1px solid rgba(58,15,52,0.16); background: rgba(255,255,255,0.85);">
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+              <button type="button" id="clientsSettingsBtn" class="btn btn-secondary btn-sm">Shared Settings</button>
+              <button type="button" id="clientsExportCsvBtn" class="btn btn-secondary btn-sm">Export CSV</button>
+              <button type="button" id="newClientBtn" class="btn btn-primary btn-sm">+ New client</button>
+            </div>
+          </div>
+
+          <div class="table-wrap glass">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Template</th>
+                  <th>Event Date</th>
+                  <th>Done</th>
+                  <th>Site URL</th>
+                </tr>
+              </thead>
+              <tbody id="clientsTableBody">
+                <tr><td colspan="5">Loading clients...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. New Client View (3 ways: Paste details, Google Form, Manual) -->
+        <div id="clientsNewView" style="display: none;">
+          <div class="toolbar-row">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <button type="button" id="ncBackBtn" class="btn btn-secondary btn-sm">← Back to Clients</button>
+              <h2 style="margin: 0; font-size: 24px;">New Client</h2>
+            </div>
+            <div class="device-toggle glass">
+              <button type="button" id="ncModePasteBtn" class="active">Paste details</button>
+              <button type="button" id="ncModeSheetBtn">Import from Google Form</button>
+              <button type="button" id="ncModeManualBtn">Manual</button>
+            </div>
+          </div>
+
+          <!-- (a) Paste details -->
+          <div id="ncPasteBox" class="panel-card glass" style="margin-bottom: 18px;">
+            <h3 style="margin-bottom: 8px;">Paste WhatsApp order or plain details</h3>
+            <p class="small-text" style="color: var(--muted); margin-bottom: 10px;">
+              Accepts WhatsApp order messages OR plain lines (Template:, First: Groom|Bride, Groom: Full | Short: | Father: | Mother:, Bride: ..., Date: DD-MM-YYYY, Time:, Venue: | Area:, Address:, Maps:, Language:, Phone:, Link preview image: yes|no).
+            </p>
+            <div class="field">
+              <label for="ncPasteInput">Details</label>
+              <textarea id="ncPasteInput" rows="7" placeholder="Template: aysha-imran-nikah&#10;First: Groom&#10;Groom: Imran Yusuf | Short: Imran | Father: Yusuf Basheer | Mother: Ameena Yusuf&#10;Bride: Aysha Nazrin | Short: Aysha | Father: Kareem Rahman | Mother: Haseena Rahman&#10;Date: 14-02-2027&#10;Time: 11:00 AM&#10;Venue: Al Noor Convention Center | Area: Bengaluru&#10;Address: Main Road, Bengaluru&#10;Maps: https://maps.google.com/?q=Al+Noor+Convention+Center&#10;Language: en&#10;Phone: 919876543210&#10;Link preview image: yes"></textarea>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap;">
+              <button type="button" id="ncParseBtn" class="btn btn-secondary btn-sm">Parse &amp; Fill Form</button>
+            </div>
+            <div id="ncUnparsedBox" class="alert alert-error" style="display: none; margin-top: 10px;"></div>
+          </div>
+
+          <!-- (b) Import from Google Form -->
+          <div id="ncSheetBox" class="panel-card glass" style="display: none; margin-bottom: 18px;">
+            <h3 style="margin-bottom: 8px;">Import from Google Form (TSV or CSV)</h3>
+            <p class="small-text" style="color: var(--muted); margin-bottom: 10px;">
+              Paste rows copied from Google Sheets (tab-separated, with header row) OR upload the responses CSV file.
+            </p>
+            <div class="clients-form-grid">
+              <div class="field">
+                <label for="ncSheetFile">Upload Responses CSV</label>
+                <input id="ncSheetFile" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values">
+              </div>
+              <div class="field">
+                <label for="ncSheetRowSelect">Choose Row</label>
+                <select id="ncSheetRowSelect"><option value="">Parse sheet data first...</option></select>
+              </div>
+            </div>
+            <div class="field" style="margin-top: 10px;">
+              <label for="ncSheetPaste">Or paste copied Google Sheet rows</label>
+              <textarea id="ncSheetPaste" rows="4" placeholder="Timestamp&#9;Groom Name&#9;Bride Name&#9;Date&#9;Venue..."></textarea>
+            </div>
+            <div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;">
+              <button type="button" id="ncParseSheetBtn" class="btn btn-secondary btn-sm">Load Columns &amp; Rows</button>
+              <button type="button" id="ncApplySheetRowBtn" class="btn btn-primary btn-sm">Apply Selected Row</button>
+            </div>
+            <div id="ncSheetMapPreview" class="small-text" style="color: var(--muted); margin-top: 8px;"></div>
+          </div>
+
+          <!-- (c) Confirmation & Manual Form -->
+          <form id="newClientForm" class="panel-card glass">
+            <h3 style="margin-bottom: 12px;">Confirm Client Details</h3>
+            <div class="clients-form-grid">
+              <div class="field"><label for="ncRef">Site ID / Ref</label><input id="ncRef" type="text" required placeholder="NW-261128-AB12"></div>
+              <div class="field"><label for="ncClientName">Client Name(s)</label><input id="ncClientName" type="text" required placeholder="Imran &amp; Aysha"></div>
+              <div class="field"><label for="ncTemplate">Template</label><select id="ncTemplate"></select></div>
+              <div class="field"><label for="ncFirst">First</label>
+                <select id="ncFirst"><option value="groom">Groom first</option><option value="bride">Bride first</option></select>
+              </div>
+              <div class="field"><label for="ncGroomFull">Groom Full Name</label><input id="ncGroomFull" type="text" maxlength="60"></div>
+              <div class="field"><label for="ncGroomShort">Groom Short Name</label><input id="ncGroomShort" type="text" maxlength="40"></div>
+              <div class="field"><label for="ncGroomFather">Groom Father</label><input id="ncGroomFather" type="text" maxlength="40"></div>
+              <div class="field"><label for="ncGroomMother">Groom Mother</label><input id="ncGroomMother" type="text" maxlength="40"></div>
+              <div class="field"><label for="ncBrideFull">Bride Full Name</label><input id="ncBrideFull" type="text" maxlength="60"></div>
+              <div class="field"><label for="ncBrideShort">Bride Short Name</label><input id="ncBrideShort" type="text" maxlength="40"></div>
+              <div class="field"><label for="ncBrideFather">Bride Father</label><input id="ncBrideFather" type="text" maxlength="40"></div>
+              <div class="field"><label for="ncBrideMother">Bride Mother</label><input id="ncBrideMother" type="text" maxlength="40"></div>
+              <div class="field"><label for="ncDate">Event Date</label><input id="ncDate" type="date"></div>
+              <div class="field"><label for="ncTime">Time</label><input id="ncTime" type="text" placeholder="11:00 AM" maxlength="40"></div>
+              <div class="field"><label for="ncVenue">Venue</label><input id="ncVenue" type="text" maxlength="60"></div>
+              <div class="field"><label for="ncArea">Area</label><input id="ncArea" type="text" maxlength="60"></div>
+              <div class="field"><label for="ncAddress">Address</label><input id="ncAddress" type="text" maxlength="120"></div>
+              <div class="field"><label for="ncMaps">Google Maps URL</label><input id="ncMaps" type="url" maxlength="240"></div>
+              <div class="field"><label for="ncLanguage">Language</label>
+                <select id="ncLanguage"><option value="en">English (en)</option><option value="ur">Urdu (ur)</option><option value="hi">Hindi (hi)</option><option value="ar">Arabic (ar)</option></select>
+              </div>
+              <div class="field"><label for="ncPhone">Phone</label><input id="ncPhone" type="text" maxlength="30"></div>
+              <div class="field"><label for="ncShareImgWanted">Link preview image</label>
+                <select id="ncShareImgWanted"><option value="no">No</option><option value="yes">Yes</option></select>
+              </div>
+            </div>
+            <button type="submit" id="createClientBtn" class="btn btn-primary" style="margin-top: 16px;">Create Client &amp; Open Editor</button>
+          </form>
+        </div>
+
+        <!-- 3. Full Config Builder Editor View -->
+        <div id="clientsEditorView" style="display: none;">
+          <div class="toolbar-row">
+            <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <button type="button" id="clEdBackBtn" class="btn btn-secondary btn-sm">← Back to Clients</button>
+              <strong id="clEdTitle" style="font-family: var(--font-serif); font-size: 24px; color: var(--aubergine);">Client</strong>
+              <span id="clEdSaveState" class="badge-info">Saved</span>
+              <span id="clEd30DayReminder" class="badge-warn" style="display: none;">30+ days past event — delete wishes?</span>
+            </div>
+            <label style="display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px;">
+              <input id="clEdDone" type="checkbox"> Done
+            </label>
+          </div>
+
+          <div class="clients-editor-grid">
+            <!-- Left Form Column -->
+            <div>
+              <div class="panel-card glass">
+                <h3 style="margin-bottom: 12px;">Template, Mode &amp; Client Info</h3>
+                <div class="clients-form-grid">
+                  <div class="field"><label for="clEdMode">Mode</label>
+                    <select id="clEdMode"><option value="real">Real Client</option><option value="sample">Sample</option></select>
+                  </div>
+                  <div class="field"><label for="clEdTemplate">Template</label><select id="clEdTemplate"></select></div>
+                  <div class="field"><label for="clEdThemePreset">Theme Preset</label>
+                    <select id="clEdThemePreset">
+                      <option value="maroon-gold">Maroon &amp; Gold</option>
+                      <option value="ivory-sage">Ivory &amp; Sage</option>
+                      <option value="champagne-obsidian">Champagne &amp; Obsidian</option>
+                    </select>
+                  </div>
+                  <div class="field"><label for="clEdLang">Language</label>
+                    <select id="clEdLang"><option value="en">English (en)</option><option value="ur">Urdu (ur)</option><option value="hi">Hindi (hi)</option><option value="ar">Arabic (ar)</option></select>
+                  </div>
+                  <div class="field"><label for="clEdPhone">Phone</label><input id="clEdPhone" type="text" maxlength="30"></div>
+                  <div class="field"><label for="clEdLiveSiteUrl">Live Site URL</label><input id="clEdLiveSiteUrl" type="url" placeholder="https://..."></div>
+                </div>
+                <div class="field" style="margin-top: 10px;"><label for="clEdNotes">Notes</label><textarea id="clEdNotes" rows="2"></textarea></div>
+              </div>
+
+              <div class="panel-card glass">
+                <h3 style="margin-bottom: 12px;">Couple &amp; Parents</h3>
+                <div class="field" style="max-width: 240px; margin-bottom: 12px;">
+                  <label for="clEdOrder">Order Toggle</label>
+                  <select id="clEdOrder"><option value="groom">Groom first</option><option value="bride">Bride first</option></select>
+                </div>
+                <div class="clients-form-grid">
+                  <div class="field"><label for="clEdGroomShort">Groom Short Name</label><input id="clEdGroomShort" type="text" maxlength="40"></div>
+                  <div class="field"><label for="clEdGroomFull">Groom Full Name</label><input id="clEdGroomFull" type="text" maxlength="60"></div>
+                  <div class="field"><label for="clEdGroomMonogram">Groom Monogram</label><input id="clEdGroomMonogram" type="text" maxlength="3"></div>
+                  <div class="field"><label for="clEdGroomPrefix">Groom Prefix</label><input id="clEdGroomPrefix" type="text" value="S/o" maxlength="12"></div>
+                  <div class="field"><label for="clEdGroomFather">Groom Father</label><input id="clEdGroomFather" type="text" maxlength="40"></div>
+                  <div class="field"><label for="clEdGroomMother">Groom Mother</label><input id="clEdGroomMother" type="text" maxlength="40"></div>
+                  <div class="field"><label for="clEdBrideShort">Bride Short Name</label><input id="clEdBrideShort" type="text" maxlength="40"></div>
+                  <div class="field"><label for="clEdBrideFull">Bride Full Name</label><input id="clEdBrideFull" type="text" maxlength="60"></div>
+                  <div class="field"><label for="clEdBrideMonogram">Bride Monogram</label><input id="clEdBrideMonogram" type="text" maxlength="3"></div>
+                  <div class="field"><label for="clEdBridePrefix">Bride Prefix</label><input id="clEdBridePrefix" type="text" value="D/o" maxlength="12"></div>
+                  <div class="field"><label for="clEdBrideFather">Bride Father</label><input id="clEdBrideFather" type="text" maxlength="40"></div>
+                  <div class="field"><label for="clEdBrideMother">Bride Mother</label><input id="clEdBrideMother" type="text" maxlength="40"></div>
+                </div>
+              </div>
+
+              <div class="panel-card glass">
+                <h3 style="margin-bottom: 12px;">Event &amp; Calendar</h3>
+                <div class="clients-form-grid">
+                  <div class="field"><label for="clEdDate">Event Date</label><input id="clEdDate" type="date"></div>
+                  <div class="field"><label for="clEdTime">Time</label><input id="clEdTime" type="text" placeholder="11:00 AM" maxlength="40"></div>
+                  <div class="field"><label for="clEdWeekday">Weekday (auto)</label><input id="clEdWeekday" type="text" maxlength="20"></div>
+                  <div class="field"><label for="clEdDateLabel">Long Date (auto)</label><input id="clEdDateLabel" type="text" maxlength="40"></div>
+                  <div class="field"><label for="clEdMiniDate">Mini Date (auto)</label><input id="clEdMiniDate" type="text" maxlength="24"></div>
+                  <div class="field"><label for="clEdIsoDateTime">ISO DateTime (+05:30)</label><input id="clEdIsoDateTime" type="text" maxlength="35"></div>
+                  <div class="field"><label for="clEdTimezone">Timezone Label</label><input id="clEdTimezone" type="text" value="Indian Standard Time" maxlength="40"></div>
+                  <div class="field"><label for="clEdCeremonyTitle">Ceremony Title</label><input id="clEdCeremonyTitle" type="text" value="The Nikah Ceremony" maxlength="60"></div>
+                  <div class="field"><label for="clEdCalendarTitle">Calendar Title</label><input id="clEdCalendarTitle" type="text" maxlength="80"></div>
+                </div>
+                <div class="field" style="margin-top: 10px;"><label for="clEdCalendarDetails">Calendar Details</label><textarea id="clEdCalendarDetails" rows="2"></textarea></div>
+              </div>
+
+              <div class="panel-card glass">
+                <h3 style="margin-bottom: 12px;">Venue &amp; Map</h3>
+                <div class="clients-form-grid">
+                  <div class="field"><label for="clEdVenue">Venue Name</label><input id="clEdVenue" type="text" maxlength="60"></div>
+                  <div class="field"><label for="clEdArea">Area / City</label><input id="clEdArea" type="text" maxlength="60"></div>
+                  <div class="field"><label for="clEdLat">Latitude</label><input id="clEdLat" type="text" maxlength="20"></div>
+                  <div class="field"><label for="clEdLng">Longitude</label><input id="clEdLng" type="text" maxlength="20"></div>
+                </div>
+                <div class="field" style="margin-top: 10px;"><label for="clEdAddress">Address</label><input id="clEdAddress" type="text" maxlength="120"></div>
+                <div class="field" style="margin-top: 10px;">
+                  <label for="clEdMapsUrl">Google Maps Link</label>
+                  <div style="display: flex; gap: 8px;">
+                    <input id="clEdMapsUrl" type="url" placeholder="https://maps.google.com/?q=...">
+                    <button type="button" id="clEdGenMapBtn" class="btn btn-secondary btn-sm">Auto</button>
+                  </div>
+                </div>
+                <div class="field" style="margin-top: 10px;"><label for="clEdMapEmbedUrl">Map Embed URL (optional)</label><input id="clEdMapEmbedUrl" type="url"></div>
+              </div>
+
+              <div class="panel-card glass">
+                <h3 style="margin-bottom: 12px;">Texts &amp; Sections</h3>
+                <div class="clients-form-grid">
+                  <div class="field"><label for="clEdBismillah">Bismillah</label><input id="clEdBismillah" type="text"></div>
+                  <div class="field"><label for="clEdCoverEyebrow">Cover Eyebrow</label><input id="clEdCoverEyebrow" type="text"></div>
+                  <div class="field"><label for="clEdCoverInvite">Cover Invite Line</label><input id="clEdCoverInvite" type="text"></div>
+                  <div class="field"><label for="clEdHeroEyebrow">Hero Eyebrow</label><input id="clEdHeroEyebrow" type="text"></div>
+                  <div class="field"><label for="clEdHeroTagline">Hero Tagline</label><input id="clEdHeroTagline" type="text"></div>
+                  <div class="field"><label for="clEdFooterLine">Footer Line</label><input id="clEdFooterLine" type="text"></div>
+                </div>
+                <div class="field" style="margin-top: 10px;"><label for="clEdCeremonySubtitle">Ceremony Subtitle</label><textarea id="clEdCeremonySubtitle" rows="2"></textarea></div>
+                <div class="field" style="margin-top: 10px;"><label for="clEdDua">Arabic Dua</label><input id="clEdDua" type="text"></div>
+                <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px;">
+                  <label><input type="checkbox" id="clEdSecCouple" checked> Couple</label>
+                  <label><input type="checkbox" id="clEdSecCeremony" checked> Ceremony</label>
+                  <label><input type="checkbox" id="clEdSecVenue" checked> Venue</label>
+                  <label><input type="checkbox" id="clEdSecCountdown" checked> Countdown</label>
+                  <label><input type="checkbox" id="clEdSecWishes" checked> Wishes</label>
+                </div>
+              </div>
+
+              <div class="panel-card glass">
+                <h3 style="margin-bottom: 12px;">Link Preview &amp; Shared Guestbook</h3>
+                <div class="clients-form-grid">
+                  <div class="field"><label for="clEdMetaTitle">Meta / OG Title</label><input id="clEdMetaTitle" type="text" maxlength="90"></div>
+                  <div class="field"><label for="clEdShareUrl">Canonical Site URL (for OG)</label><input id="clEdShareUrl" type="url" placeholder="https://client.pages.dev"></div>
+                </div>
+                <div class="field" style="margin-top: 10px;"><label for="clEdMetaDesc">Meta / OG Description</label><textarea id="clEdMetaDesc" rows="2" maxlength="180"></textarea></div>
+                <div class="field" style="margin-top: 10px;">
+                  <label for="clEdShareImgFile">Share Image (auto-fit 1200×630 JPG &lt; 300 KB)</label>
+                  <input id="clEdShareImgFile" type="file" accept="image/jpeg,image/png,image/webp">
+                  <div id="clEdShareImgInfo" class="small-text" style="color: var(--muted); margin-top: 4px;"></div>
+                </div>
+                <div id="clWaPreviewCard" class="wa-preview-card">
+                  <img id="clWaPreviewImg" alt="WhatsApp link preview" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='630'%3E%3Crect width='100%25' height='100%25' fill='%23efe9ee'/%3E%3C/svg%3E">
+                  <div class="wa-preview-card-body">
+                    <div id="clWaPreviewTitle" class="wa-preview-card-title">Wedding Invitation</div>
+                    <div id="clWaPreviewDesc" class="wa-preview-card-desc">You are cordially invited</div>
+                    <div id="clWaPreviewDomain" class="wa-preview-card-domain">nikwebs.in</div>
+                  </div>
+                </div>
+
+                <div class="clients-form-grid" style="margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(58,15,52,0.1);">
+                  <div class="field"><label for="clEdSiteId">Guestbook site_id</label><input id="clEdSiteId" type="text" maxlength="40"></div>
+                  <div class="field"><label for="clEdSbUrl">Shared Supabase URL</label><input id="clEdSbUrl" type="url"></div>
+                  <div class="field"><label for="clEdSbKey">Shared Publishable Key</label><input id="clEdSbKey" type="text"></div>
+                </div>
+                <button type="button" id="clEdDeleteWishesBtn" class="btn btn-danger btn-sm" style="margin-top: 10px;">Delete wishes for this client</button>
+              </div>
+
+              <div class="panel-card glass">
+                <h3 style="margin-bottom: 10px;">Pre-Delivery Check &amp; Download Site</h3>
+                <div id="clEdChecksList" style="margin-bottom: 12px;"></div>
+                <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px;">
+                  <input type="checkbox" id="clEdExportAnyway"> Export anyway (override blockers)
+                </label>
+                <div id="clEdMissingPackNotice" class="alert alert-error" style="display: none; margin-bottom: 12px;">
+                  Upload the template pack in Templates — <button type="button" id="clEdGoTemplatesBtn" class="btn btn-secondary btn-sm">Go to Templates</button>
+                </div>
+                <button type="button" id="clEdDownloadZipBtn" class="btn btn-primary" style="width: 100%;">Download site</button>
+
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(58,15,52,0.1);">
+                  <h4 style="margin: 0 0 6px; font-size: 14px;">Deploy Checklist</h4>
+                  <ol style="margin: 0; padding-left: 18px; font-size: 13px; color: var(--muted);">
+                    <li>Unzip the downloaded <code>{ref}-{client}.zip</code>.</li>
+                    <li>Upload the folder to Cloudflare Pages or Netlify.</li>
+                    <li>Paste the live URL back into the <strong>Live Site URL</strong> field above.</li>
+                  </ol>
+                </div>
+
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid rgba(58,15,52,0.1);">
+                  <h4 style="margin: 0 0 8px; font-size: 14px;">Client Messages</h4>
+                  <div class="clients-two-col">
+                    <div class="field">
+                      <label for="clEdPreviewMsgText">Preview Link Message</label>
+                      <textarea id="clEdPreviewMsgText" rows="3" readonly></textarea>
+                      <div style="display: flex; gap: 8px; margin-top: 6px;">
+                        <button type="button" id="clEdCopyPreviewMsgBtn" class="btn btn-secondary btn-sm">Copy</button>
+                        <a id="clEdWaPreviewBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">WhatsApp</a>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <label for="clEdDeliveryMsgText">Final Delivery Message</label>
+                      <textarea id="clEdDeliveryMsgText" rows="3" readonly></textarea>
+                      <div style="display: flex; gap: 8px; margin-top: 6px;">
+                        <button type="button" id="clEdCopyDeliveryMsgBtn" class="btn btn-secondary btn-sm">Copy</button>
+                        <a id="clEdWaDeliveryBtn" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">WhatsApp</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Sticky iPhone Preview -->
+            <div class="studio-preview-sticky">
+              <div class="iphone-17-pro" style="width: 300px;">
+                <div class="iphone-bezel">
+                  <div class="iphone-screen">
+                    <div class="iphone-dynamic-island" aria-hidden="true"><span class="iphone-camera-dot"></span></div>
+                    <div class="scaled-iframe-wrap" id="clEdPreviewWrap">
+                      <iframe id="clEdPreviewIframe" class="scaled-iframe" title="Client live preview" style="pointer-events: auto;"></iframe>
+                    </div>
+                    <div class="iphone-home-indicator" aria-hidden="true"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Shared Settings View -->
+        <div id="clientsSettingsView" style="display: none;">
+          <div class="toolbar-row">
+            <button type="button" id="csBackBtn" class="btn btn-secondary btn-sm">← Back to Clients</button>
+            <h2 style="margin: 0; font-size: 24px;">Shared Client Settings</h2>
+          </div>
+          <form id="clientsSettingsForm" class="panel-card glass">
+            <div class="clients-form-grid">
+              <div class="field"><label for="csSbUrl">Shared Supabase URL</label><input id="csSbUrl" type="url" placeholder="https://xxx.supabase.co"></div>
+              <div class="field"><label for="csSbKey">Shared Publishable Key</label><input id="csSbKey" type="text"></div>
+            </div>
+            <div class="field" style="margin-top: 12px;"><label for="csHostingNotes">Default Hosting Notes</label><textarea id="csHostingNotes" rows="2"></textarea></div>
+            <div class="field" style="margin-top: 12px;"><label for="csMsgPreview">Preview Link Message Template</label><textarea id="csMsgPreview" rows="2"></textarea></div>
+            <div class="field" style="margin-top: 12px;"><label for="csMsgDelivery">Final Delivery Message Template</label><textarea id="csMsgDelivery" rows="2"></textarea></div>
+            <button type="submit" class="btn btn-primary btn-sm" style="margin-top: 14px;">Save Shared Settings</button>
+          </form>
+        </div>
+      </section>
 
       <!-- Templates Tab -->
       <section id="tab-templates" class="admin-panel active">
@@ -404,6 +764,23 @@
         <div class="field" style="margin-top: 12px;">
           <label for="tplFormThumbUrl">Or Thumbnail URL</label>
           <input id="tplFormThumbUrl" type="url" placeholder="https://...">
+        </div>
+
+        <div class="form-grid form-grid-2" style="margin-top: 12px;">
+          <div class="field">
+            <label for="tplFormTemplateId">Template ID (optional)</label>
+            <input id="tplFormTemplateId" type="text" placeholder="maroon-gold">
+          </div>
+          <div class="field">
+            <label for="tplFormSchemaVer">Schema Version</label>
+            <input id="tplFormSchemaVer" type="number" min="1" value="1">
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 12px;">
+          <label for="tplFormPackFile">Upload Template Pack (.zip to private "template-packs" bucket)</label>
+          <input id="tplFormPackFile" type="file" accept=".zip,application/zip">
+          <div id="tplPackCurrent" class="small-text" style="color: var(--muted); margin-top: 4px;"></div>
         </div>
 
         <div style="margin-top: 14px; display: flex; align-items: center; gap: 8px;">
