@@ -29,8 +29,14 @@
   <script defer src="/js/template.js?v=2026-11-28-1"></script>
 </head>
 <body>
+  <div class="liquid-orbs" aria-hidden="true">
+    <div class="liquid-orb orb-aubergine"></div>
+    <div class="liquid-orb orb-marigold"></div>
+    <div class="liquid-orb orb-silver"></div>
+  </div>
+
   <header class="site-header">
-    <div class="container header-inner">
+    <div class="header-pill glass">
       <a href="/" class="brand">
         <span class="brand-mark js-brand-mark" aria-hidden="true">N</span>
         <span class="js-brand-name">Nikwebs</span>
@@ -40,9 +46,8 @@
         <a href="/#pricing">Pricing</a>
         <a href="/#reviews">Reviews</a>
         <a href="/#faq">FAQ</a>
-        <a href="/#templates" class="btn btn-primary btn-sm">Back to Gallery</a>
       </nav>
-      <a href="/#templates" class="nav-toggle" style="text-decoration: none;">Gallery</a>
+      <a href="/#templates" class="btn btn-primary btn-sm">Gallery</a>
     </div>
   </header>
 
@@ -186,6 +191,35 @@
               </div>
             </div>
 
+            <!-- Optional Link Preview Image Add-on -->
+            <div id="addonPreviewCard" class="addon-card glass" style="display: none;">
+              <div class="addon-grid">
+                <div>
+                  <label class="addon-toggle-label">
+                    <input id="inputAddonPreview" type="checkbox">
+                    <div>
+                      <strong style="font-size: 14px; color: var(--aubergine);">Link preview image (optional)</strong>
+                      <span id="addonPriceLabel" style="font-size: 13px; font-weight: 700; color: var(--aubergine); margin-left: 6px;">+₹199</span>
+                      <p class="small-text" style="margin: 4px 0 0; color: var(--muted);">
+                        Show your own wedding poster or photo when the invitation link is shared on WhatsApp.
+                      </p>
+                    </div>
+                  </label>
+                  <p id="addonNote" class="small-text" style="display: none; margin: 10px 0 0; color: var(--aubergine); font-weight: 500;">
+                    Send us your poster or photo on WhatsApp after ordering. We resize it for you.
+                  </p>
+                </div>
+                <div class="wa-preview-mock" aria-label="Example WhatsApp link preview">
+                  <img src="/assets/thumb-botanical.svg" alt="Sample wedding poster preview" width="320" height="180">
+                  <div class="wa-preview-mock-body">
+                    <p class="wa-preview-mock-title">Rayan &amp; Sana, Saturday, 14 May 2027</p>
+                    <p class="wa-preview-mock-desc">You are cordially invited to celebrate our wedding.</p>
+                    <div class="wa-preview-mock-domain">nikwebs.in</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="status-msg" id="previewStatus" aria-live="polite"></div>
           </form>
 
@@ -209,17 +243,19 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <a href="/" class="brand">
-          <span class="brand-mark js-brand-mark" aria-hidden="true">N</span>
-          <span class="js-brand-name">Nikwebs</span>
-        </a>
-        <span class="small-text" style="margin-left: 10px; opacity: 0.7;">v2026-11-28-1</span>
-      </div>
-      <div class="footer-links">
-        <a href="/" class="small-text">Home</a>
-        <a href="/terms/" class="small-text">Terms &amp; Refund Policy</a>
+    <div class="container">
+      <div class="footer-glass-bar glass">
+        <div>
+          <a href="/" class="brand">
+            <span class="brand-mark js-brand-mark" aria-hidden="true">N</span>
+            <span class="js-brand-name">Nikwebs</span>
+          </a>
+          <span class="small-text" style="margin-left: 10px; color: var(--muted);">v2026-11-28-1</span>
+        </div>
+        <div class="footer-links">
+          <a href="/" class="small-text">Home</a>
+          <a href="/terms/" class="small-text">Terms</a>
+        </div>
       </div>
     </div>
   </footer>

@@ -4,25 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#3A0F34">
-  <title>Nikwebs — Custom Wedding Invitation Websites</title>
-  <meta name="description" content="Beautiful, minimal wedding invitation websites customized with your names and delivered in 48 hours.">
-  <meta property="og:title" content="Nikwebs — Custom Wedding Invitation Websites">
-  <meta property="og:description" content="Minimal, mobile-first digital wedding invitations. Preview any design with your names and launch in 48 hours.">
+  <title>Nikwebs — Wedding Invitations, Beautifully Online</title>
+  <meta name="description" content="Preview any digital wedding invitation with your names and launch in 48 hours.">
+  <meta property="og:title" content="Nikwebs — Wedding Invitations, Beautifully Online">
+  <meta property="og:description" content="Preview any digital wedding invitation with your names and launch in 48 hours.">
   <meta property="og:type" content="website">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap"></noscript>
   <style>
     *,*::before,*::after{box-sizing:border-box}
     body{margin:0;background:#f6f8fa;color:#231320;font-family:system-ui,-apple-system,sans-serif}
-    .site-header{position:sticky;top:0;z-index:50;height:64px;background:rgba(255,255,255,.85);border-bottom:1px solid rgba(58,15,52,.1)}
+    .site-header{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:60;width:calc(100% - 32px);max-width:1040px}
+    .header-pill{height:60px;padding:0 12px 0 18px;border-radius:999px;display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,.72)}
     .container{max-width:1120px;margin:0 auto;padding:0 20px}
-    .header-inner{height:100%;display:flex;align-items:center;justify-content:space-between}
+    .hero{min-height:100svh;padding:120px 0 48px;display:flex;align-items:center}
     .hero-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px;align-items:center}
     .hero-copy,.hero-device-wrap{grid-column:span 12}
-    @media(min-width:1024px){.hero-copy{grid-column:span 7}.hero-device-wrap{grid-column:span 5}}
-    .iphone-17-pro{position:relative;width:clamp(240px,72vw,310px);aspect-ratio:402/874;margin:0 auto}
+    @media(min-width:1024px){.hero-copy,.hero-device-wrap{grid-column:span 6}}
+    .iphone-17-pro{position:relative;width:min(260px,72vw);aspect-ratio:402/874;margin:0 auto}
+    @media(min-width:1024px){.iphone-17-pro{height:min(74vh,640px);width:calc(min(74vh,640px) * 402 / 874)}}
   </style>
   <link rel="stylesheet" href="/css/styles.css?v=2026-11-28-1">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
@@ -32,131 +34,117 @@
   <script defer src="/js/public.js?v=2026-11-28-1"></script>
 </head>
 <body>
-  <!-- 1) Sticky Glass Nav -->
-  <header class="site-header">
-    <div class="container header-inner">
+  <!-- Optional Liquid Refraction Filter (Chromium progressive enhancement) -->
+  <svg width="0" height="0" style="position: absolute;" aria-hidden="true">
+    <filter id="liquid">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="7" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <!-- 3 Drifting Colour Orbs -->
+  <div class="liquid-orbs" aria-hidden="true">
+    <div class="liquid-orb orb-aubergine"></div>
+    <div class="liquid-orb orb-marigold"></div>
+    <div class="liquid-orb orb-silver"></div>
+  </div>
+
+  <!-- Floating Liquid Glass Pill Nav -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-pill glass glass-refract">
       <a href="/" class="brand">
         <span class="brand-mark js-brand-mark" aria-hidden="true">N</span>
         <span class="js-brand-name">Nikwebs</span>
       </a>
       <nav class="nav-links" id="desktopNav" aria-label="Main navigation">
+        <span class="nav-pill-indicator" id="navPillIndicator" aria-hidden="true"></span>
         <a href="#templates">Templates</a>
         <a href="#pricing">Pricing</a>
         <a href="#reviews">Reviews</a>
         <a href="#faq">FAQ</a>
-        <a id="navWhatsapp" href="#" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
       </nav>
-      <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mobileNav">
-        Menu
-      </button>
+      <div class="nav-actions-right">
+        <a id="navWhatsapp" href="#" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">Order</a>
+        <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mobileNav">
+          Menu
+        </button>
+      </div>
     </div>
-    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
+    <nav class="mobile-nav glass" id="mobileNav" aria-label="Mobile navigation">
       <a href="#templates">Templates</a>
       <a href="#pricing">Pricing</a>
       <a href="#reviews">Reviews</a>
       <a href="#faq">FAQ</a>
-      <a id="mobileWhatsapp" href="#" target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
     </nav>
   </header>
 
   <main>
-    <!-- 2) Hero -->
+    <!-- Minimal Hero (100svh desktop, fits down to 700px laptops) -->
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy reveal">
-          <span class="eyebrow">Wedding Invitation Websites</span>
-          <h1 id="heroTitle">Beautiful wedding invitation websites, ready in 48 hours</h1>
-          <p class="lead" id="heroSubtitle">
-            Minimal, mobile-first digital invitations crafted for modern couples. Preview any design with your own names before ordering.
-          </p>
+          <span class="eyebrow">Wedding Invitations</span>
+          <h1 id="heroTitle">Wedding invitations, beautifully online.</h1>
+          <p class="lead" id="heroSubtitle">Preview any design with your names and launch in 48 hours.</p>
           <div class="hero-actions">
-            <a href="#templates" class="btn btn-primary">Explore Templates</a>
-            <a href="#pricing" class="btn btn-secondary">View Pricing</a>
+            <a href="#templates" class="btn btn-primary">Explore templates</a>
+            <a href="#pricing" class="quiet-link">Pricing</a>
           </div>
         </div>
 
         <div class="hero-device-wrap reveal">
           <div class="iphone-stage" id="heroPhonesStage">
-            <div class="hero-phones-stack">
-              <div class="hero-phone-secondary" aria-hidden="true">
-                <div class="iphone-17-pro">
-                  <div class="iphone-bezel">
-                    <div class="iphone-screen">
-                      <div class="scaled-iframe-wrap" id="heroSecondaryWrap">
-                        <iframe id="heroSecondaryIframe" class="scaled-iframe" title="Next template preview" loading="lazy" tabindex="-1"></iframe>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div class="iphone-glow">
               <div class="iphone-17-pro">
-              <div class="iphone-btn-left-1" aria-hidden="true"></div>
-              <div class="iphone-btn-left-2" aria-hidden="true"></div>
-              <div class="iphone-btn-left-3" aria-hidden="true"></div>
-              <div class="iphone-btn-right-1" aria-hidden="true"></div>
-              <div class="iphone-btn-right-2" aria-hidden="true"></div>
-              <div class="iphone-bezel">
-                <div class="iphone-screen">
-                  <div class="iphone-dynamic-island" aria-hidden="true">
-                    <span class="iphone-camera-dot"></span>
-                  </div>
-                  <div class="iphone-status-bar" aria-hidden="true">
-                    <span>9:41</span>
-                    <span class="iphone-status-icons">
-                      <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor" aria-hidden="true"><rect x="0" y="6" width="2" height="4" rx="0.5"/><rect x="3.5" y="4" width="2" height="6" rx="0.5"/><rect x="7" y="2" width="2" height="8" rx="0.5"/><rect x="10.5" y="0" width="2" height="10" rx="0.5"/></svg>
-                      <svg width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1 3.5a7 7 0 0 1 10 0M3 6a4.2 4.2 0 0 1 6 0M5.2 8.5a1 1 0 0 1 1.6 0"/></svg>
-                      <svg width="18" height="10" viewBox="0 0 18 10" fill="currentColor" aria-hidden="true"><rect x="0.5" y="1" width="14" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.2" y="2.6" width="10.6" height="4.8" rx="1"/><rect x="15.5" y="3.2" width="1.5" height="3.6" rx="0.5"/></svg>
-                    </span>
-                  </div>
-                  <div class="scaled-iframe-wrap" id="heroPrimaryWrap">
-                    <div class="skeleton-shimmer" id="heroSkeleton"></div>
-                    <div class="preview-fallback" id="heroFallback">
-                      <img id="heroFallbackImg" src="/assets/thumb-botanical.svg" alt="Template preview">
+                <div class="iphone-btn-left-1" aria-hidden="true"></div>
+                <div class="iphone-btn-left-2" aria-hidden="true"></div>
+                <div class="iphone-btn-left-3" aria-hidden="true"></div>
+                <div class="iphone-btn-right-1" aria-hidden="true"></div>
+                <div class="iphone-btn-right-2" aria-hidden="true"></div>
+                <div class="iphone-bezel">
+                  <div class="iphone-screen">
+                    <div class="iphone-dynamic-island" aria-hidden="true">
+                      <span class="iphone-camera-dot"></span>
                     </div>
-                    <iframe id="heroPrimaryIframe" class="scaled-iframe" title="Live featured template preview" loading="eager" tabindex="-1"></iframe>
+                    <div class="iphone-status-bar" aria-hidden="true">
+                      <span>9:41</span>
+                      <span class="iphone-status-icons">
+                        <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor" aria-hidden="true"><rect x="0" y="6" width="2" height="4" rx="0.5"/><rect x="3.5" y="4" width="2" height="6" rx="0.5"/><rect x="7" y="2" width="2" height="8" rx="0.5"/><rect x="10.5" y="0" width="2" height="10" rx="0.5"/></svg>
+                        <svg width="12" height="10" viewBox="0 0 12 10" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M1 3.5a7 7 0 0 1 10 0M3 6a4.2 4.2 0 0 1 6 0M5.2 8.5a1 1 0 0 1 1.6 0"/></svg>
+                        <svg width="18" height="10" viewBox="0 0 18 10" fill="currentColor" aria-hidden="true"><rect x="0.5" y="1" width="14" height="8" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="2.2" y="2.6" width="10.6" height="4.8" rx="1"/><rect x="15.5" y="3.2" width="1.5" height="3.6" rx="0.5"/></svg>
+                      </span>
+                    </div>
+                    <div class="scaled-iframe-wrap" id="heroPrimaryWrap">
+                      <div class="skeleton-shimmer" id="heroSkeleton"></div>
+                      <div class="preview-fallback" id="heroFallback">
+                        <img id="heroFallbackImg" src="/assets/thumb-botanical.svg" alt="Template preview">
+                      </div>
+                      <iframe id="heroPrimaryIframe" class="scaled-iframe" title="Live featured template preview" loading="eager" tabindex="-1"></iframe>
+                    </div>
+                    <div class="iphone-home-indicator" aria-hidden="true"></div>
+                    <div class="iphone-glass-reflection" aria-hidden="true"></div>
                   </div>
-                  <div class="iphone-home-indicator" aria-hidden="true"></div>
-                  <div class="iphone-glass-reflection" aria-hidden="true"></div>
                 </div>
               </div>
             </div>
-            </div>
-            <div style="margin-top: 14px; text-align: center;">
-              <div id="heroCycleName" style="font-family: var(--font-serif); font-size: 20px; font-weight: 600; color: var(--aubergine);"></div>
-              <a id="heroOpenDemoLink" href="#" class="small-text" style="display: inline-block; margin-top: 2px;" target="_blank" rel="noopener noreferrer">Open live demo</a>
-            </div>
+            <div class="hero-caption-pill glass glass-refract" id="heroCycleName">Royal Nikah</div>
             <div class="hero-phone-dots" id="heroCycleDots" role="tablist" aria-label="Featured templates"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 3) Templates -->
+    <!-- Templates -->
     <section id="templates" class="section">
       <div class="container">
         <div class="section-header reveal">
           <span class="eyebrow">Templates</span>
-          <h2>Find your invitation style</h2>
-          <p class="lead">Every template is responsive, fast-loading, and tailored to your celebration.</p>
+          <h2>Choose your style</h2>
         </div>
 
-        <div class="filter-bar glass reveal" role="region" aria-label="Filter templates">
-          <div class="filter-group">
-            <label for="filterSearch">Search</label>
-            <input id="filterSearch" type="search" placeholder="Search template name...">
-          </div>
-          <div class="filter-group">
-            <label for="filterPrice">Price tier</label>
-            <select id="filterPrice">
-              <option value="all">All tiers</option>
-              <option value="basic">Basic</option>
-              <option value="standard">Standard</option>
-              <option value="premium">Premium</option>
-            </select>
-          </div>
-          <div>
-            <button type="button" class="btn btn-secondary btn-sm" id="resetFilters">Reset</button>
-          </div>
+        <div class="search-pill-wrap glass reveal">
+          <label for="filterSearch" class="sr-only">Search templates</label>
+          <input id="filterSearch" type="search" placeholder="Search templates...">
         </div>
 
         <div id="galleryGrid" class="grid-12" aria-live="polite">
@@ -165,8 +153,8 @@
       </div>
     </section>
 
-    <!-- 4) How it works -->
-    <section id="how-it-works" class="section">
+    <!-- Process -->
+    <section id="process" class="section">
       <div class="container">
         <div class="section-header reveal">
           <span class="eyebrow">How it works</span>
@@ -198,28 +186,27 @@
       </div>
     </section>
 
-    <!-- 5) Pricing -->
+    <!-- Pricing -->
     <section id="pricing" class="section">
       <div class="container">
         <div class="section-header reveal">
           <span class="eyebrow">Pricing</span>
-          <h2>Simple, transparent packages</h2>
-          <p class="lead">One-time payment per wedding. Hosted and maintained for you.</p>
+          <h2>Transparent packages</h2>
         </div>
         <div class="grid-12" id="pricingGrid"></div>
+        <p id="pricingAddonNote" class="small-text" style="margin: 20px 0 0; color: var(--muted); display: none;"></p>
       </div>
     </section>
 
-    <!-- 6) Reviews -->
+    <!-- Reviews -->
     <section id="reviews" class="section">
       <div class="container">
         <div class="section-header-row reveal">
           <div class="section-header">
             <span class="eyebrow">Reviews</span>
             <h2>Loved by couples</h2>
-            <p class="lead">Verified feedback from couples who celebrated with our invitations.</p>
           </div>
-          <button type="button" id="openReviewModalBtn" class="btn btn-primary">Write a review</button>
+          <button type="button" id="openReviewModalBtn" class="btn btn-secondary">Write a review</button>
         </div>
 
         <div class="reviews-summary glass reveal" id="reviewsSummary">
@@ -234,36 +221,37 @@
       </div>
     </section>
 
-    <!-- 7) FAQ -->
+    <!-- FAQ -->
     <section id="faq" class="section">
       <div class="container">
         <div class="section-header reveal">
           <span class="eyebrow">FAQ</span>
-          <h2>Frequently asked questions</h2>
-          <p class="lead">Everything you need to know before ordering your wedding website.</p>
+          <h2>Questions</h2>
         </div>
         <div class="faq-list" id="faqList"></div>
       </div>
     </section>
   </main>
 
-  <!-- 8) Aubergine Footer -->
+  <!-- Glass Bar Footer -->
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <a href="/" class="brand">
-          <span class="brand-mark js-brand-mark" aria-hidden="true">N</span>
-          <span class="js-brand-name">Nikwebs</span>
-        </a>
-        <p class="small-text" style="margin: 8px 0 0; opacity: 0.85;">
-          © <span id="footerYear">2026</span> <span class="js-brand-name">Nikwebs</span>. All rights reserved.
-          <span id="buildVersion" style="margin-left: 8px; opacity: 0.65;">v2026-11-28-1</span>
-        </p>
-      </div>
-      <div class="footer-links">
-        <a id="footerWhatsapp" href="#" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
-        <a id="footerInstagram" href="#" class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer">Message on Instagram</a>
-        <a href="/terms/" class="small-text" style="margin-left: 8px;">Terms &amp; Refund</a>
+    <div class="container">
+      <div class="footer-glass-bar glass">
+        <div>
+          <a href="/" class="brand">
+            <span class="brand-mark js-brand-mark" aria-hidden="true">N</span>
+            <span class="js-brand-name">Nikwebs</span>
+          </a>
+          <p class="small-text" style="margin: 6px 0 0; color: var(--muted);">
+            © <span id="footerYear">2026</span> <span class="js-brand-name">Nikwebs</span> ·
+            <span id="buildVersion">v2026-11-28-1</span>
+          </p>
+        </div>
+        <div class="footer-links">
+          <a id="footerWhatsapp" href="#" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a id="footerInstagram" href="#" class="btn btn-secondary btn-sm" target="_blank" rel="noopener noreferrer">Instagram</a>
+          <a href="/terms/" class="small-text" style="margin-left: 6px;">Terms</a>
+        </div>
       </div>
     </div>
   </footer>

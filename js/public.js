@@ -22,7 +22,7 @@
     if (!wrap || !iframe) return 0;
     const apply = () => {
       const phone = wrap.closest('.iphone-17-pro');
-      const w = wrap.clientWidth || (phone ? Math.max(0, phone.clientWidth - 24) : 0);
+      const w = wrap.clientWidth || (phone ? Math.max(0, phone.clientWidth - 22) : 0);
       if (w > 0) {
         iframe.style.setProperty('--s', String(w / 402));
       }
@@ -51,7 +51,7 @@
     }
   }
 
-  function loadIframeWithFallback(iframe, url, skeletonEl, fallbackWrap, fallbackImg, fallbackBtn, thumbUrl, tplName = '') {
+  function loadIframeWithFallback(iframe, url, skeletonEl, fallbackWrap, fallbackImg, thumbUrl, tplName = '') {
     fallbackImg.src = thumbUrl || '/assets/thumb-botanical.svg';
     const currentScale = parseFloat(iframe.style.getPropertyValue('--s') || '0');
     if (!url || currentScale <= 0) {
@@ -59,15 +59,10 @@
       else console.warn(`[Nikwebs preview] Scale is 0 for "${tplName}"`);
       if (skeletonEl) skeletonEl.style.display = 'none';
       fallbackWrap.classList.add('visible');
-      if (fallbackBtn) fallbackBtn.style.display = 'none';
       iframe.style.opacity = '0';
       return;
     }
 
-    if (fallbackBtn) {
-      fallbackBtn.href = url;
-      fallbackBtn.style.display = 'inline-flex';
-    }
     if (skeletonEl) skeletonEl.style.display = 'block';
     fallbackWrap.classList.remove('visible');
     iframe.style.opacity = '0';
@@ -119,30 +114,52 @@
     });
   }
 
-  function setupActiveNavHighlight() {
+  function setupNavPillAndScroll() {
+    const header = document.getElementById('siteHeader');
     const navLinks = Array.from(document.querySelectorAll('#desktopNav a[href^="#"]'));
+    const indicator = document.getElementById('navPillIndicator');
     const sections = ['templates', 'pricing', 'reviews', 'faq']
       .map((id) => document.getElementById(id))
       .filter(Boolean);
 
-    if (!('IntersectionObserver' in window) || !sections.length) return;
+    function moveIndicatorTo(link) {
+      if (!indicator || !link) return;
+      indicator.style.width = `${link.offsetWidth}px`;
+      indicator.style.transform = `translate3d(${link.offsetLeft}px, -50%, 0)`;
+      indicator.style.opacity = '1';
+    }
 
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const id = entry.target.id;
-            navLinks.forEach((a) => {
-              if (!a.classList.contains('btn')) {
-                a.classList.toggle('active', a.getAttribute('href') === `#${id}`);
-              }
-            });
-          }
-        });
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (header) header.classList.toggle('scrolled', window.scrollY > 30);
       },
-      { rootMargin: '-35% 0px -55% 0px' }
+      { passive: true }
     );
-    sections.forEach((sec) => io.observe(sec));
+
+    if ('IntersectionObserver' in window && sections.length) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const id = entry.target.id;
+              navLinks.forEach((a) => {
+                const match = a.getAttribute('href') === `#${id}`;
+                a.classList.toggle('active', match);
+                if (match) moveIndicatorTo(a);
+              });
+            }
+          });
+        },
+        { rootMargin: '-35% 0px -55% 0px' }
+      );
+      sections.forEach((sec) => io.observe(sec));
+    }
+
+    window.addEventListener('resize', () => {
+      const active = navLinks.find((a) => a.classList.contains('active'));
+      if (active) moveIndicatorTo(active);
+    }, { passive: true });
   }
 
   function setupHeroPreview(templates) {
@@ -150,39 +167,25 @@
     const stage = document.getElementById('heroPhonesStage');
     const wrap = document.getElementById('heroPrimaryWrap');
     const iframe = document.getElementById('heroPrimaryIframe');
-    const secWrap = document.getElementById('heroSecondaryWrap');
-    const secIframe = document.getElementById('heroSecondaryIframe');
     const skeleton = document.getElementById('heroSkeleton');
     const fallbackWrap = document.getElementById('heroFallback');
     const fallbackImg = document.getElementById('heroFallbackImg');
     const cycleNameEl = document.getElementById('heroCycleName');
-    const openDemoLink = document.getElementById('heroOpenDemoLink');
     const dotsEl = document.getElementById('heroCycleDots');
 
     observeScale(wrap, iframe);
-    observeScale(secWrap, secIframe);
 
     function renderSlide(i) {
       heroIndex = i;
       const tpl = templates[i];
-      const nextTpl = templates[(i + 1) % templates.length];
       dotsEl.querySelectorAll('.hero-phone-dot').forEach((d, di) => {
         d.classList.toggle('active', di === i);
         d.setAttribute('aria-selected', String(di === i));
       });
       const url = buildPreviewUrl(tpl);
       if (cycleNameEl) cycleNameEl.textContent = tpl.name;
-      if (openDemoLink) {
-        openDemoLink.href = `/template/?slug=${encodeURIComponent(tpl.slug)}`;
-        openDemoLink.textContent = 'Open live demo';
-      }
       fallbackImg.alt = `${tpl.name} preview`;
-      loadIframeWithFallback(iframe, url, skeleton, fallbackWrap, fallbackImg, null, tpl.thumbnail_url, tpl.name);
-
-      const nextUrl = buildPreviewUrl(nextTpl);
-      if (secIframe && nextUrl) {
-        secIframe.src = nextUrl;
-      }
+      loadIframeWithFallback(iframe, url, skeleton, fallbackWrap, fallbackImg, tpl.thumbnail_url, tpl.name);
     }
 
     dotsEl.textContent = '';
@@ -238,7 +241,7 @@
       card.appendChild(createEl('div', 'price-amount', H.formatINR(amount)));
 
       const ul = createEl('ul', 'pricing-list');
-      H.getTierFeatures(tier.id, settings).slice(0, 6).forEach((feat) => {
+      H.getTierFeatures(tier.id, settings).slice(0, 4).forEach((feat) => {
         ul.appendChild(createEl('li', '', feat));
       });
       card.appendChild(ul);
@@ -249,13 +252,25 @@
 
       grid.appendChild(card);
     });
+
+    const addonNote = document.getElementById('pricingAddonNote');
+    if (addonNote) {
+      const enabled = String(settings.addon_preview_enabled ?? 'true') !== 'false';
+      if (enabled) {
+        const addonPrice = H.parseRupees(settings.price_addon_preview, 199);
+        addonNote.textContent = `Optional extras: custom link preview image from ${H.formatINR(addonPrice, 199)}`;
+        addonNote.style.display = 'block';
+      } else {
+        addonNote.style.display = 'none';
+      }
+    }
   }
 
   function applySettings() {
     const H = window.SITE_HELPERS;
     H.applyBrandName(settings);
     const brand = settings.brand_name || 'Nikwebs';
-    document.title = `${brand} — Custom Wedding Invitation Websites`;
+    document.title = `${brand} — Wedding Invitations, Beautifully Online`;
     document.getElementById('heroTitle').textContent = settings.hero_title;
     document.getElementById('heroSubtitle').textContent = settings.hero_subtitle;
     document.getElementById('footerYear').textContent = String(new Date().getFullYear());
@@ -271,7 +286,6 @@
       'Hi! I would like to inquire about a custom wedding invitation website.'
     );
     document.getElementById('navWhatsapp').href = waUrl;
-    document.getElementById('mobileWhatsapp').href = waUrl;
     document.getElementById('footerWhatsapp').href = waUrl;
     document.getElementById('footerInstagram').href = H.formatInstagramUrl(settings.instagram_handle);
 
@@ -334,37 +348,23 @@
     });
   }
 
-  function resetAllFilters() {
-    document.getElementById('filterSearch').value = '';
-    document.getElementById('filterPrice').value = 'all';
-    renderGallery();
-  }
-
   function renderGallery() {
     const H = window.SITE_HELPERS;
     const grid = document.getElementById('galleryGrid');
     const query = (document.getElementById('filterSearch').value || '').trim().toLowerCase();
-    const priceVal = document.getElementById('filterPrice').value;
 
     const filtered = allTemplates.filter((t) => {
       if (query) {
         const hay = `${t.name} ${t.tagline || ''}`.toLowerCase();
         if (!hay.includes(query)) return false;
       }
-      if (priceVal !== 'all' && t.price_tier !== priceVal) return false;
       return true;
     });
 
     grid.textContent = '';
 
     if (filtered.length === 0) {
-      const empty = createEl('div', 'empty-state glass col-span-12');
-      empty.appendChild(document.createTextNode('No templates match. '));
-      const resetLink = createEl('button', 'btn btn-secondary btn-sm', 'Reset filters');
-      resetLink.type = 'button';
-      resetLink.style.marginLeft = '8px';
-      resetLink.addEventListener('click', resetAllFilters);
-      empty.appendChild(resetLink);
+      const empty = createEl('div', 'empty-state glass col-span-12', 'No templates match your search.');
       grid.appendChild(empty);
       return;
     }
@@ -391,10 +391,7 @@
         const fallbackWrap = createEl('div', 'preview-fallback');
         const fallbackImg = document.createElement('img');
         fallbackImg.alt = `${tpl.name} preview`;
-        const fallbackBtn = createEl('a', 'btn btn-primary btn-sm preview-fallback-btn', 'Open live demo');
-        fallbackBtn.target = '_blank';
-        fallbackBtn.rel = 'noopener noreferrer';
-        fallbackWrap.append(fallbackImg, fallbackBtn);
+        fallbackWrap.appendChild(fallbackImg);
 
         const iframe = document.createElement('iframe');
         iframe.className = 'scaled-iframe';
@@ -405,14 +402,12 @@
         thumbWrap.appendChild(scaledWrap);
         observeScale(scaledWrap, iframe);
 
-        lazyTargets.push({ el: scaledWrap, iframe, url: previewUrl, skeleton, fallbackWrap, fallbackImg, fallbackBtn, thumbUrl: tpl.thumbnail_url });
+        lazyTargets.push({ el: scaledWrap, iframe, url: previewUrl, skeleton, fallbackWrap, fallbackImg, thumbUrl: tpl.thumbnail_url, name: tpl.name });
       }
 
       const body = createEl('div', 'template-body');
       const title = createEl('h3', '', tpl.name);
-      title.style.marginBottom = '4px';
-
-      const tagline = createEl('p', 'template-tagline', tpl.tagline || '');
+      title.style.marginBottom = '0';
 
       const footerRow = createEl('div', 'template-footer-row');
       const amount = H.getTemplateAmount(tpl, settings);
@@ -421,7 +416,7 @@
       link.href = `/template/?slug=${encodeURIComponent(tpl.slug)}`;
       footerRow.append(priceEl, link);
 
-      body.append(title, tagline, footerRow);
+      body.append(title, footerRow);
       card.append(thumbWrap, body);
       grid.appendChild(card);
     }
@@ -440,8 +435,8 @@
                     target.skeleton,
                     target.fallbackWrap,
                     target.fallbackImg,
-                    target.fallbackBtn,
-                    target.thumbUrl
+                    target.thumbUrl,
+                    target.name
                   );
                 }
                 io.unobserve(entry.target);
@@ -453,7 +448,7 @@
         lazyTargets.forEach((t) => io.observe(t.el));
       } else {
         lazyTargets.forEach((t) =>
-          loadIframeWithFallback(t.iframe, t.url, t.skeleton, t.fallbackWrap, t.fallbackImg, t.fallbackBtn, t.thumbUrl)
+          loadIframeWithFallback(t.iframe, t.url, t.skeleton, t.fallbackWrap, t.fallbackImg, t.thumbUrl, t.name)
         );
       }
     }
@@ -553,6 +548,18 @@
       card.append(stars, comment, meta);
       grid.appendChild(card);
     });
+
+    const addonNote = document.getElementById('pricingAddonNote');
+    if (addonNote) {
+      const enabled = String(settings.addon_preview_enabled ?? 'true') !== 'false';
+      if (enabled) {
+        const addonPrice = H.parseRupees(settings.price_addon_preview, 199);
+        addonNote.textContent = `Optional extras: custom link preview image from ${H.formatINR(addonPrice, 199)}`;
+        addonNote.style.display = 'block';
+      } else {
+        addonNote.style.display = 'none';
+      }
+    }
   }
 
   function setupReviewModal() {
@@ -698,8 +705,9 @@
   }
 
   async function init() {
+    window.SITE_HELPERS.initLiquidGlass();
     setupMobileNav();
-    setupActiveNavHighlight();
+    setupNavPillAndScroll();
     window.SITE_HELPERS.initScrollReveal();
 
     const [loadedSettings, loadedTemplates] = await Promise.all([
@@ -718,8 +726,6 @@
     await loadAndRenderReviews();
 
     document.getElementById('filterSearch').addEventListener('input', renderGallery);
-    document.getElementById('filterPrice').addEventListener('change', renderGallery);
-    document.getElementById('resetFilters').addEventListener('click', resetAllFilters);
   }
 
   document.addEventListener('DOMContentLoaded', init);

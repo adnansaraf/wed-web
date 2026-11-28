@@ -25,12 +25,14 @@
   <script defer src="/js/admin.js?v=2026-11-28-1"></script>
 </head>
 <body class="admin-shell">
+  <div class="liquid-orbs" aria-hidden="true">
+    <div class="liquid-orb orb-aubergine"></div>
+    <div class="liquid-orb orb-marigold"></div>
+    <div class="liquid-orb orb-silver"></div>
+  </div>
+
   <!-- Clean Centered Login View -->
   <main id="loginView" class="login-screen">
-    <div class="login-orbs" aria-hidden="true">
-      <div class="login-orb-1"></div>
-      <div class="login-orb-2"></div>
-    </div>
     <div class="login-card glass">
       <div class="login-brand-circle js-brand-mark" aria-hidden="true">N</div>
       <h1 style="font-size: 32px; margin-bottom: 6px;">Welcome back</h1>
@@ -75,7 +77,7 @@
   <!-- Authenticated Admin View -->
   <div id="adminView" class="admin-view-fade" style="display: none;">
     <header class="admin-topbar">
-      <div class="admin-topbar-inner">
+      <div class="admin-topbar-inner glass">
         <div class="brand">
           <span class="brand-mark js-brand-mark" aria-hidden="true">N</span>
           <span><span class="js-brand-name">Nikwebs</span> Admin</span>
@@ -202,6 +204,17 @@
                   <option value="standard">Standard</option>
                   <option value="premium">Premium</option>
                 </select>
+              </div>
+            </div>
+
+            <div class="form-grid form-grid-2" style="margin-top: 14px; align-items: end;">
+              <div class="field">
+                <label for="setPriceAddonPreview">Link preview image add-on price (INR)</label>
+                <input id="setPriceAddonPreview" type="number" min="0" step="1" required placeholder="199">
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; min-height: 44px;">
+                <input id="setAddonPreviewEnabled" type="checkbox" checked style="width: 18px; height: 18px;">
+                <label for="setAddonPreviewEnabled" style="margin: 0; font-weight: 600; font-size: 14px;">Enable link preview image add-on</label>
               </div>
             </div>
 

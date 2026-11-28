@@ -3,6 +3,7 @@
  */
 (function () {
   async function init() {
+    window.SITE_HELPERS.initLiquidGlass();
     const container = document.getElementById('termsContainer');
     const settings = await window.SITE_HELPERS.loadSettings();
     window.SITE_HELPERS.applyBrandName(settings);

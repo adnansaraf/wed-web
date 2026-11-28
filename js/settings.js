@@ -61,14 +61,15 @@
 
   const DEFAULT_SETTINGS = {
     brand_name: 'Nikwebs',
-    hero_title: 'Beautiful wedding invitation websites, ready in 48 hours',
-    hero_subtitle:
-      'Minimal, mobile-first digital invitations crafted for modern couples. Preview any design with your own names before ordering.',
+    hero_title: 'Wedding invitations, beautifully online.',
+    hero_subtitle: 'Preview any design with your names and launch in 48 hours.',
     whatsapp_number: '919876543210',
     instagram_handle: 'ateliersage.invites',
     price_basic: '3000',
     price_standard: '6000',
     price_premium: '10000',
+    price_addon_preview: '199',
+    addon_preview_enabled: 'true',
     popular_tier: 'standard',
     features_basic: [
       '1-page mobile-first invitation',
@@ -276,6 +277,36 @@
     });
   }
 
+  function initLiquidGlass() {
+    const isChromium = /Chrome|Chromium|Edg/.test(navigator.userAgent);
+    if (
+      isChromium &&
+      typeof CSS !== 'undefined' &&
+      CSS.supports &&
+      CSS.supports('backdrop-filter', 'url(#liquid) blur(1px)') &&
+      document.getElementById('liquid')
+    ) {
+      document.documentElement.classList.add('has-liquid-svg');
+    }
+
+    if (
+      window.matchMedia('(hover: hover)').matches &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      document.addEventListener(
+        'pointermove',
+        (e) => {
+          const card = e.target && e.target.closest ? e.target.closest('.glass') : null;
+          if (!card) return;
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--x', `${e.clientX - r.left}px`);
+          card.style.setProperty('--y', `${e.clientY - r.top}px`);
+        },
+        { passive: true }
+      );
+    }
+  }
+
   window.SITE_HELPERS = {
     DEFAULT_SETTINGS,
     DEFAULT_FAQ,
@@ -293,6 +324,7 @@
     loadSettings,
     clearSettingsCache,
     initScrollReveal,
-    applyBrandName
+    applyBrandName,
+    initLiquidGlass
   };
 })();

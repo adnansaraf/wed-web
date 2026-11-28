@@ -556,6 +556,8 @@
     document.getElementById('setPriceBasic').value = H.parseRupees(settings.price_basic, 3000);
     document.getElementById('setPriceStandard').value = H.parseRupees(settings.price_standard, 6000);
     document.getElementById('setPricePremium').value = H.parseRupees(settings.price_premium, 10000);
+    document.getElementById('setPriceAddonPreview').value = H.parseRupees(settings.price_addon_preview, 199);
+    document.getElementById('setAddonPreviewEnabled').checked = String(settings.addon_preview_enabled ?? 'true') !== 'false';
     document.getElementById('setPopularTier').value = settings.popular_tier || 'standard';
     document.getElementById('setFeaturesBasic').value = settings.features_basic || H.DEFAULT_SETTINGS.features_basic;
     document.getElementById('setFeaturesStandard').value = settings.features_standard || H.DEFAULT_SETTINGS.features_standard;
@@ -611,6 +613,8 @@
       { key: 'price_basic', value: String(Math.max(0, parseInt(document.getElementById('setPriceBasic').value, 10) || 0)) },
       { key: 'price_standard', value: String(Math.max(0, parseInt(document.getElementById('setPriceStandard').value, 10) || 0)) },
       { key: 'price_premium', value: String(Math.max(0, parseInt(document.getElementById('setPricePremium').value, 10) || 0)) },
+      { key: 'price_addon_preview', value: String(Math.max(0, parseInt(document.getElementById('setPriceAddonPreview').value, 10) || 0)) },
+      { key: 'addon_preview_enabled', value: document.getElementById('setAddonPreviewEnabled').checked ? 'true' : 'false' },
       { key: 'popular_tier', value: document.getElementById('setPopularTier').value },
       { key: 'features_basic', value: document.getElementById('setFeaturesBasic').value.trim() },
       { key: 'features_standard', value: document.getElementById('setFeaturesStandard').value.trim() },
@@ -946,6 +950,7 @@
   }
 
   async function init() {
+    window.SITE_HELPERS.initLiquidGlass();
     const loginAlert = document.getElementById('loginAlert');
     const loginInfo = document.getElementById('loginInfo');
     const pwInput = document.getElementById('loginPassword');

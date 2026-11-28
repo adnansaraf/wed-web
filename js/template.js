@@ -164,10 +164,21 @@
     return H.getTierAmount(tier, currentSettings);
   }
 
+  function getAddonState() {
+    const H = window.SITE_HELPERS;
+    const enabled = String((currentSettings && currentSettings.addon_preview_enabled) ?? 'true') !== 'false';
+    const cb = document.getElementById('inputAddonPreview');
+    const selected = Boolean(enabled && cb && cb.checked);
+    const price = H.parseRupees(currentSettings && currentSettings.price_addon_preview, 199);
+    return { enabled, selected, price };
+  }
+
   function updateTierDisplay(tier) {
     const H = window.SITE_HELPERS;
-    const amount = getSelectedPriceAmount(tier);
-    document.getElementById('tplPrice').textContent = amount > 0 ? H.formatINR(amount) : 'Custom quote';
+    const baseAmount = getSelectedPriceAmount(tier);
+    const addon = getAddonState();
+    const totalAmount = baseAmount > 0 ? baseAmount + (addon.selected ? addon.price : 0) : 0;
+    document.getElementById('tplPrice').textContent = totalAmount > 0 ? H.formatINR(totalAmount) : 'Custom quote';
 
     const featuresEl = document.getElementById('tplFeatures');
     featuresEl.textContent = '';
@@ -283,8 +294,10 @@
   function buildOrderMessage(params) {
     const H = window.SITE_HELPERS;
     const tierLabel = params.tier.charAt(0).toUpperCase() + params.tier.slice(1);
-    const amount = getSelectedPriceAmount(params.tier);
-    const tierPart = amount > 0 ? ` (${tierLabel} tier, ${H.formatINR(amount)})` : '';
+    const baseAmount = getSelectedPriceAmount(params.tier);
+    const addon = getAddonState();
+    const totalAmount = baseAmount > 0 ? baseAmount + (addon.selected ? addon.price : 0) : 0;
+    const tierPart = baseAmount > 0 ? ` (${tierLabel} tier, ${H.formatINR(baseAmount)})` : '';
 
     const lines = [
       `Hi! I'd like to order the "${currentTemplate.name}" wedding invitation template${tierPart} for our upcoming wedding.`,
@@ -316,6 +329,12 @@
 
     if (params.venue) lines.push(`Venue: ${params.venue}`);
     if (params.language) lines.push(`Language: ${params.language}`);
+    if (addon.selected) {
+      lines.push(`Add-on: Custom link preview image (+${H.formatINR(addon.price, 199)})`);
+    }
+    if (totalAmount > 0) {
+      lines.push(`Total: ${H.formatINR(totalAmount)}`);
+    }
     lines.push(`Template link: ${window.location.href}`);
     lines.push('Phone: ');
 
@@ -374,6 +393,17 @@
     document.getElementById('tplTagline').textContent = currentTemplate.tagline || '';
     document.getElementById('inputTier').value = currentTemplate.price_tier || 'standard';
     document.getElementById('orderRefDisplay').textContent = orderRef;
+
+    const addonCard = document.getElementById('addonPreviewCard');
+    const addonPriceLabel = document.getElementById('addonPriceLabel');
+    const addonEnabled = String(currentSettings.addon_preview_enabled ?? 'true') !== 'false';
+    const addonPrice = window.SITE_HELPERS.parseRupees(currentSettings.price_addon_preview, 199);
+    if (addonCard) {
+      addonCard.style.display = addonEnabled ? 'block' : 'none';
+    }
+    if (addonPriceLabel) {
+      addonPriceLabel.textContent = `+${window.SITE_HELPERS.formatINR(addonPrice, 199)}`;
+    }
 
     updateTierDisplay(document.getElementById('inputTier').value);
   }
@@ -445,6 +475,16 @@
       updateOrderLinks(getSanitizedInputs());
     });
 
+    const addonCb = document.getElementById('inputAddonPreview');
+    const addonNote = document.getElementById('addonNote');
+    if (addonCb) {
+      addonCb.addEventListener('change', () => {
+        if (addonNote) addonNote.style.display = addonCb.checked ? 'block' : 'none';
+        updateTierDisplay(document.getElementById('inputTier').value);
+        updateOrderLinks(getSanitizedInputs());
+      });
+    }
+
     document.getElementById('btnOrderWhatsapp').addEventListener('click', () => {
       logEvent('whatsapp_click');
     });
@@ -470,6 +510,7 @@
   }
 
   async function init() {
+    window.SITE_HELPERS.initLiquidGlass();
     const params = new URLSearchParams(window.location.search);
     const slug = (params.get('slug') || '').trim().toLowerCase();
 

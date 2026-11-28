@@ -140,6 +140,8 @@ insert into public.site_settings (key, value) values
   ('price_basic', '3000'),
   ('price_standard', '6000'),
   ('price_premium', '10000'),
+  ('price_addon_preview', '199'),
+  ('addon_preview_enabled', 'true'),
   ('popular_tier', 'standard'),
   ('features_basic', E'1-page mobile-first invitation\nCouple names, date, time & map link\n1 language included\n1 round of revisions\n6 months hosting'),
   ('features_standard', E'Full story, schedule & photo gallery\nRSVP & guest wishes section\nUp to 2 languages\n2 rounds of revisions\n6 months hosting + 48h delivery'),
